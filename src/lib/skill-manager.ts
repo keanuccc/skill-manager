@@ -1,0 +1,288 @@
+import fs from "fs";
+import path from "path";
+import os from "os";
+import matter from "gray-matter";
+
+const CLAUDE_DIR = path.join(os.homedir(), ".claude");
+const SKILLS_DIR = path.join(CLAUDE_DIR, "skills");
+const PROFILES_DIR = path.join(CLAUDE_DIR, "skill-profiles");
+const CATEGORIES_FILE = path.join(PROFILES_DIR, "categories.json");
+
+export interface SkillInfo {
+  name: string;
+  description: string;
+  sizeBytes: number;
+  estimatedTokens: number;
+  enabled: boolean;
+  categoryId: string;
+}
+
+export interface Profile {
+  name: string;
+  skills: string[];
+}
+
+export interface CategoryItem {
+  id: string;
+  name: string;
+  order: number;
+}
+
+export interface CategoriesConfig {
+  categories: CategoryItem[];
+  assignments: Record<string, string>;
+}
+
+function ensureProfilesDir() {
+  if (!fs.existsSync(PROFILES_DIR)) {
+    fs.mkdirSync(PROFILES_DIR, { recursive: true });
+  }
+}
+
+// Legacy categorization — only used for initial migration
+function legacyCategorize(name: string): string {
+  if (name.startsWith("lark-")) return "lark";
+  if (["nextjs-app-router-patterns", "nodejs-backend-patterns", "vercel-react-best-practices", "test-driven-development", "database-migration", "flow-builder", "frontend-design", "github", "claude-api"].includes(name)) return "dev";
+  if (["youtube", "twitter"].includes(name)) return "content";
+  return "other";
+}
+
+function slugify(name: string): string {
+  return name.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9一-鿿-]/g, "");
+}
+
+function extractDescription(content: string): string {
+  try {
+    const { data } = matter(content);
+    return data.description || data.name || "";
+  } catch {
+    const match = content.match(/^description:\s*["']?(.+?)["']?\s*$/m);
+    return match ? match[1] : "";
+  }
+}
+
+function parseSkillDir(dirName: string, dirPath: string, enabled: boolean, categoryId: string): SkillInfo | null {
+  const skillFile = path.join(dirPath, "SKILL.md");
+  const readmeFile = path.join(dirPath, "README.md");
+  const fileToRead = fs.existsSync(skillFile) ? skillFile : fs.existsSync(readmeFile) ? readmeFile : null;
+  if (!fileToRead) return null;
+
+  const content = fs.readFileSync(fileToRead, "utf-8");
+  const description = extractDescription(content);
+  const stats = fs.statSync(fileToRead);
+  const name = dirName.replace(/\.disabled$/, "");
+
+  return {
+    name,
+    description,
+    sizeBytes: stats.size,
+    estimatedTokens: Math.ceil(stats.size / 4),
+    enabled,
+    categoryId,
+  };
+}
+
+// --- Categories ---
+
+export function getCategories(): CategoriesConfig {
+  ensureProfilesDir();
+  if (fs.existsSync(CATEGORIES_FILE)) {
+    return JSON.parse(fs.readFileSync(CATEGORIES_FILE, "utf-8"));
+  }
+
+  // First-time migration from legacy categorize()
+  const entries = fs.readdirSync(SKILLS_DIR);
+  const assignments: Record<string, string> = {};
+  for (const e of entries) {
+    const full = path.join(SKILLS_DIR, e);
+    if (!fs.statSync(full).isDirectory()) continue;
+    const name = e.replace(/\.disabled$/, "");
+    const skillFile = path.join(full, "SKILL.md");
+    const readmeFile = path.join(full, "README.md");
+    if (fs.existsSync(skillFile) || fs.existsSync(readmeFile)) {
+      assignments[name] = legacyCategorize(name);
+    }
+  }
+
+  const config: CategoriesConfig = {
+    categories: [
+      { id: "lark", name: "Lark/飞书", order: 0 },
+      { id: "dev", name: "开发", order: 1 },
+      { id: "content", name: "内容/社交", order: 2 },
+      { id: "other", name: "其他", order: 3 },
+    ],
+    assignments,
+  };
+  saveCategories(config);
+  return config;
+}
+
+export function saveCategories(config: CategoriesConfig): void {
+  ensureProfilesDir();
+  fs.writeFileSync(CATEGORIES_FILE, JSON.stringify(config, null, 2), "utf-8");
+}
+
+export function createCategory(name: string): CategoryItem {
+  const config = getCategories();
+  const id = slugify(name) || "cat";
+  let finalId = id;
+  let suffix = 1;
+  while (config.categories.some((c) => c.id === finalId)) {
+    finalId = `${id}-${suffix++}`;
+  }
+  const maxOrder = config.categories.reduce((max, c) => Math.max(max, c.order), -1);
+  const item: CategoryItem = { id: finalId, name, order: maxOrder + 1 };
+  config.categories.push(item);
+  saveCategories(config);
+  return item;
+}
+
+export function renameCategory(id: string, newName: string): void {
+  if (id === "other") return;
+  const config = getCategories();
+  const cat = config.categories.find((c) => c.id === id);
+  if (!cat) return;
+  cat.name = newName;
+  saveCategories(config);
+}
+
+export function deleteCategory(id: string): void {
+  if (id === "other") return;
+  const config = getCategories();
+  config.categories = config.categories.filter((c) => c.id !== id);
+  // Reassign skills to "other"
+  for (const key of Object.keys(config.assignments)) {
+    if (config.assignments[key] === id) {
+      config.assignments[key] = "other";
+    }
+  }
+  saveCategories(config);
+}
+
+export function assignSkillToCategory(skillName: string, categoryId: string): void {
+  const config = getCategories();
+  if (!config.categories.some((c) => c.id === categoryId)) return;
+  config.assignments[skillName] = categoryId;
+  saveCategories(config);
+}
+
+export function reorderCategories(orderedIds: string[]): void {
+  const config = getCategories();
+  orderedIds.forEach((id, idx) => {
+    const cat = config.categories.find((c) => c.id === id);
+    if (cat) cat.order = idx;
+  });
+  config.categories.sort((a, b) => a.order - b.order);
+  saveCategories(config);
+}
+
+// --- Skills ---
+
+export function scanSkills(): SkillInfo[] {
+  if (!fs.existsSync(SKILLS_DIR)) return [];
+  const categoriesConfig = getCategories();
+
+  const entries = fs.readdirSync(SKILLS_DIR);
+  const skills: SkillInfo[] = [];
+  const seen = new Set<string>();
+
+  for (const entryName of entries) {
+    const fullPath = path.join(SKILLS_DIR, entryName);
+    if (!fs.statSync(fullPath).isDirectory()) continue;
+
+    const isEnabled = !entryName.endsWith(".disabled");
+    const name = entryName.replace(/\.disabled$/, "");
+    if (seen.has(name)) continue;
+    seen.add(name);
+
+    const categoryId = categoriesConfig.assignments[name] || "other";
+    const skill = parseSkillDir(entryName, fullPath, isEnabled, categoryId);
+    if (skill) skills.push(skill);
+  }
+
+  return skills.sort((a, b) => a.categoryId.localeCompare(b.categoryId) || a.name.localeCompare(b.name));
+}
+
+// --- Profiles ---
+
+export function getProfiles(): Profile[] {
+  ensureProfilesDir();
+  const files = fs.readdirSync(PROFILES_DIR).filter((f) => f.endsWith(".json") && f !== "categories.json");
+  const profiles: Profile[] = [];
+
+  for (const file of files) {
+    const content = fs.readFileSync(path.join(PROFILES_DIR, file), "utf-8");
+    const profile: Profile = JSON.parse(content);
+    profiles.push(profile);
+  }
+
+  return profiles.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+export function getProfile(name: string): Profile | null {
+  const filePath = path.join(PROFILES_DIR, `${name}.json`);
+  if (!fs.existsSync(filePath)) return null;
+  return JSON.parse(fs.readFileSync(filePath, "utf-8"));
+}
+
+export function saveProfile(profile: Profile): void {
+  ensureProfilesDir();
+  const filePath = path.join(PROFILES_DIR, `${profile.name}.json`);
+  fs.writeFileSync(filePath, JSON.stringify(profile, null, 2), "utf-8");
+}
+
+export function deleteProfile(name: string): boolean {
+  const filePath = path.join(PROFILES_DIR, `${name}.json`);
+  if (!fs.existsSync(filePath)) return false;
+  fs.unlinkSync(filePath);
+  return true;
+}
+
+export function applyProfile(profileName: string): { enabled: string[]; disabled: string[] } {
+  const profile = getProfile(profileName);
+  if (!profile) throw new Error(`Profile "${profileName}" not found`);
+
+  const allSkills = scanSkills();
+  const globPattern = profile.skills.includes("*");
+  const enabled: string[] = [];
+  const disabled: string[] = [];
+
+  for (const skill of allSkills) {
+    const shouldEnable = globPattern || profile.skills.includes(skill.name) ||
+      profile.skills.some((p) => p.endsWith("*") && skill.name.startsWith(p.slice(0, -1)));
+
+    if (shouldEnable && !skill.enabled) {
+      enableSkill(skill.name);
+    } else if (!shouldEnable && skill.enabled) {
+      disableSkill(skill.name);
+    }
+
+    if (shouldEnable) {
+      enabled.push(skill.name);
+    } else {
+      disabled.push(skill.name);
+    }
+  }
+
+  return { enabled, disabled };
+}
+
+export function enableSkill(skillName: string): boolean {
+  const skillDir = path.join(SKILLS_DIR, skillName);
+  const disabledDir = skillDir + ".disabled";
+  if (fs.existsSync(disabledDir) && !fs.existsSync(skillDir)) {
+    fs.renameSync(disabledDir, skillDir);
+    return true;
+  }
+  return false;
+}
+
+export function disableSkill(skillName: string): boolean {
+  const skillDir = path.join(SKILLS_DIR, skillName);
+  const disabledDir = skillDir + ".disabled";
+  if (fs.existsSync(skillDir) && !fs.existsSync(disabledDir)) {
+    fs.renameSync(skillDir, disabledDir);
+    return true;
+  }
+  return false;
+}

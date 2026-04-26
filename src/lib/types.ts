@@ -1,0 +1,26 @@
+export interface SkillInfo {
+  name: string;
+  description: string;
+  sizeBytes: number;
+  estimatedTokens: number;
+  enabled: boolean;
+  categoryId: string;
+}
+
+export interface Profile {
+  name: string;
+  skills: string[];
+}
+
+export interface CategoryItem {
+  id: string;
+  name: string;
+  order: number;
+}
+
+export interface CategoriesConfig {
+  categories: CategoryItem[];
+  assignments: Record<string, string>;
+}
+
+export type Lang = "en" | "zh";
