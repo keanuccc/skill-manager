@@ -11,13 +11,22 @@ type StringKeys =
   | "renameCategory" | "renameCategoryDesc" | "deleteCategory"
   | "deleteCategoryDesc" | "cannotDeleteDefault"
   | "dragToReassign" | "moveToCategory" | "defaultCategory"
-  | "dropSkillsHere" | "collapse" | "expand";
+  | "dropSkillsHere" | "collapse" | "expand"
+  | "globalSkills" | "projectSkills" | "schemes" | "createScheme"
+  | "editScheme" | "createSchemeDesc" | "editSchemeDesc"
+  | "schemeName" | "schemeNamePlaceholder" | "schemeDescription"
+  | "schemeDescriptionPlaceholder" | "applyToProject" | "applyScheme"
+  | "applySchemeDesc" | "targetProjectPath" | "targetPathPlaceholder"
+  | "noSchemes" | "selectSkills" | "applyResultTitle"
+  | "skillsCopied" | "skillsSkipped";
 
 type FnKeys =
   | "willSaveSkills" | "skill" | "all" | "enabled" | "disabled"
   | "toastEnabled" | "toastDisabled" | "toastApplied"
   | "toastDeleted" | "toastCreated" | "toastMoved"
-  | "toastCategoryCreated" | "toastCategoryRenamed" | "toastCategoryDeleted";
+  | "toastCategoryCreated" | "toastCategoryRenamed" | "toastCategoryDeleted"
+  | "toastSchemeCreated" | "toastSchemeUpdated" | "toastSchemeDeleted"
+  | "toastSchemeApplied" | "toastSchemeApplyFailed";
 
 const strings: Record<Lang, Record<StringKeys, string>> = {
   en: {
@@ -57,6 +66,27 @@ const strings: Record<Lang, Record<StringKeys, string>> = {
     dropSkillsHere: "Drop skills here",
     collapse: "Collapse",
     expand: "Expand",
+    globalSkills: "Global Skills",
+    projectSkills: "Project Skills",
+    schemes: "Schemes",
+    createScheme: "Create Scheme",
+    editScheme: "Edit Scheme",
+    createSchemeDesc: "Select global skills to create a project skill scheme.",
+    editSchemeDesc: "Modify the skills included in this scheme.",
+    schemeName: "Scheme Name",
+    schemeNamePlaceholder: "e.g. backend-project, frontend-starter",
+    schemeDescription: "Description",
+    schemeDescriptionPlaceholder: "Optional description of this scheme",
+    applyToProject: "Apply to Project",
+    applyScheme: "Apply Scheme",
+    applySchemeDesc: "Copy skills from this scheme to a target project directory.",
+    targetProjectPath: "Target Project Path",
+    targetPathPlaceholder: "e.g. /home/user/my-project",
+    noSchemes: "No schemes yet. Create a scheme to quickly set up project skills.",
+    selectSkills: "Select Skills",
+    applyResultTitle: "Apply Result",
+    skillsCopied: "skills copied",
+    skillsSkipped: "skills skipped (not found)",
   },
   zh: {
     title: "Claude 技能管理器",
@@ -95,6 +125,27 @@ const strings: Record<Lang, Record<StringKeys, string>> = {
     dropSkillsHere: "拖拽技能到此处",
     collapse: "收起",
     expand: "展开",
+    globalSkills: "全局技能",
+    projectSkills: "项目技能",
+    schemes: "方案",
+    createScheme: "创建方案",
+    editScheme: "编辑方案",
+    createSchemeDesc: "选择全局技能来创建项目技能方案。",
+    editSchemeDesc: "修改此方案中包含的技能。",
+    schemeName: "方案名称",
+    schemeNamePlaceholder: "例如: 后端项目, 前端起步",
+    schemeDescription: "描述",
+    schemeDescriptionPlaceholder: "方案的可选描述",
+    applyToProject: "应用到项目",
+    applyScheme: "应用方案",
+    applySchemeDesc: "将此方案中的技能复制到目标项目目录。",
+    targetProjectPath: "目标项目路径",
+    targetPathPlaceholder: "例如: D:\\projects\\my-project",
+    noSchemes: "暂无方案。创建方案来快速配置项目技能。",
+    selectSkills: "选择技能",
+    applyResultTitle: "应用结果",
+    skillsCopied: "个技能已复制",
+    skillsSkipped: "个技能已跳过（未找到）",
   },
 };
 
@@ -116,6 +167,14 @@ const fns: Record<Lang, Record<FnKeys, (...args: unknown[]) => string>> = {
     toastCategoryCreated: (name) => `Created category "${name}"`,
     toastCategoryRenamed: (name) => `Renamed category to "${name}"`,
     toastCategoryDeleted: (name) => `Deleted category "${name}"`,
+    toastSchemeCreated: (name, count) =>
+      `Created scheme "${name}" with ${count} skills`,
+    toastSchemeUpdated: (name) => `Updated scheme "${name}"`,
+    toastSchemeDeleted: (name) => `Deleted scheme "${name}"`,
+    toastSchemeApplied: (name, count, path) =>
+      `Applied "${name}": ${count} skills copied to ${path}`,
+    toastSchemeApplyFailed: (name, error) =>
+      `Failed to apply "${name}": ${error}`,
   },
   zh: {
     willSaveSkills: (count) => `将保存 ${count} 个当前启用的技能`,
@@ -134,6 +193,14 @@ const fns: Record<Lang, Record<FnKeys, (...args: unknown[]) => string>> = {
     toastCategoryCreated: (name) => `已创建分类"${name}"`,
     toastCategoryRenamed: (name) => `已将分类重命名为"${name}"`,
     toastCategoryDeleted: (name) => `已删除分类"${name}"`,
+    toastSchemeCreated: (name, count) =>
+      `已创建方案"${name}"，包含 ${count} 个技能`,
+    toastSchemeUpdated: (name) => `已更新方案"${name}"`,
+    toastSchemeDeleted: (name) => `已删除方案"${name}"`,
+    toastSchemeApplied: (name, count, path) =>
+      `已应用"${name}"：${count} 个技能已复制到 ${path}`,
+    toastSchemeApplyFailed: (name, error) =>
+      `应用"${name}"失败：${error}`,
   },
 };
 

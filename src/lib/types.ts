@@ -23,4 +23,13 @@ export interface CategoriesConfig {
   assignments: Record<string, string>;
 }
 
+export interface ProjectSkillScheme {
+  name: string;
+  description: string;
+  skills: string[];
+  targetPath?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export type Lang = "en" | "zh";

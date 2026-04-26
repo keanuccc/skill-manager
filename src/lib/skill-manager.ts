@@ -6,6 +6,7 @@ import matter from "gray-matter";
 const CLAUDE_DIR = path.join(os.homedir(), ".claude");
 const SKILLS_DIR = path.join(CLAUDE_DIR, "skills");
 const PROFILES_DIR = path.join(CLAUDE_DIR, "skill-profiles");
+const PROJECT_SKILLS_DIR = path.join(CLAUDE_DIR, "project-skills");
 const CATEGORIES_FILE = path.join(PROFILES_DIR, "categories.json");
 
 export interface SkillInfo {
@@ -33,9 +34,24 @@ export interface CategoriesConfig {
   assignments: Record<string, string>;
 }
 
+export interface ProjectSkillScheme {
+  name: string;
+  description: string;
+  skills: string[];
+  targetPath?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 function ensureProfilesDir() {
   if (!fs.existsSync(PROFILES_DIR)) {
     fs.mkdirSync(PROFILES_DIR, { recursive: true });
+  }
+}
+
+function ensureProjectSkillsDir() {
+  if (!fs.existsSync(PROJECT_SKILLS_DIR)) {
+    fs.mkdirSync(PROJECT_SKILLS_DIR, { recursive: true });
   }
 }
 
@@ -285,4 +301,90 @@ export function disableSkill(skillName: string): boolean {
     return true;
   }
   return false;
+}
+
+// --- Project Skill Schemes ---
+
+export function getProjectSchemes(): ProjectSkillScheme[] {
+  ensureProjectSkillsDir();
+  const files = fs.readdirSync(PROJECT_SKILLS_DIR).filter((f) => f.endsWith(".json"));
+  const schemes: ProjectSkillScheme[] = [];
+  for (const file of files) {
+    const content = fs.readFileSync(path.join(PROJECT_SKILLS_DIR, file), "utf-8");
+    schemes.push(JSON.parse(content));
+  }
+  return schemes.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+export function getProjectScheme(name: string): ProjectSkillScheme | null {
+  const filePath = path.join(PROJECT_SKILLS_DIR, `${name}.json`);
+  if (!fs.existsSync(filePath)) return null;
+  return JSON.parse(fs.readFileSync(filePath, "utf-8"));
+}
+
+export function saveProjectScheme(scheme: ProjectSkillScheme): void {
+  ensureProjectSkillsDir();
+  const filePath = path.join(PROJECT_SKILLS_DIR, `${scheme.name}.json`);
+  fs.writeFileSync(filePath, JSON.stringify(scheme, null, 2), "utf-8");
+}
+
+export function deleteProjectScheme(name: string): boolean {
+  const filePath = path.join(PROJECT_SKILLS_DIR, `${name}.json`);
+  if (!fs.existsSync(filePath)) return false;
+  fs.unlinkSync(filePath);
+  return true;
+}
+
+function copyDirRecursive(src: string, dest: string): void {
+  fs.mkdirSync(dest, { recursive: true });
+  for (const entry of fs.readdirSync(src, { withFileTypes: true })) {
+    const srcPath = path.join(src, entry.name);
+    const destPath = path.join(dest, entry.name);
+    if (entry.isDirectory()) {
+      copyDirRecursive(srcPath, destPath);
+    } else {
+      fs.copyFileSync(srcPath, destPath);
+    }
+  }
+}
+
+export function applyProjectScheme(
+  name: string,
+  targetPath: string
+): { copied: string[]; skipped: string[]; targetPath: string } {
+  const scheme = getProjectScheme(name);
+  if (!scheme) throw new Error(`Scheme "${name}" not found`);
+
+  const resolvedTarget = path.resolve(targetPath);
+  const skillsDir = path.join(resolvedTarget, ".claude", "skills");
+
+  if (!fs.existsSync(resolvedTarget)) {
+    throw new Error(`Target directory does not exist: ${resolvedTarget}`);
+  }
+
+  fs.mkdirSync(skillsDir, { recursive: true });
+
+  const copied: string[] = [];
+  const skipped: string[] = [];
+
+  for (const skillName of scheme.skills) {
+    const normalDir = path.join(SKILLS_DIR, skillName);
+    const disabledDir = normalDir + ".disabled";
+    const srcDir = fs.existsSync(normalDir) ? normalDir : fs.existsSync(disabledDir) ? disabledDir : null;
+
+    if (!srcDir) {
+      skipped.push(skillName);
+      continue;
+    }
+
+    const destDir = path.join(skillsDir, skillName);
+    copyDirRecursive(srcDir, destDir);
+    copied.push(skillName);
+  }
+
+  scheme.targetPath = resolvedTarget;
+  scheme.updatedAt = new Date().toISOString();
+  saveProjectScheme(scheme);
+
+  return { copied, skipped, targetPath: resolvedTarget };
 }
