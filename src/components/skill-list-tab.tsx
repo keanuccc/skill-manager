@@ -2,31 +2,74 @@
 
 import { useState, useEffect, useCallback } from "react";
 import {
+  DndContext,
+  DragOverlay,
+  PointerSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+  DragStartEvent,
+  DragEndEvent,
+} from "@dnd-kit/core";
+import {
   Card,
   CardContent,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Separator } from "@/components/ui/separator";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { toast } from "sonner";
 import {
-  Globe,
-  MinusCircle,
+  Power,
+  PowerOff,
   Cpu,
+  Settings2,
+  GripVertical,
 } from "lucide-react";
-import { type SkillInfo, type Lang } from "@/lib/types";
+import { type SkillInfo, type CategoryItem, type CategoriesConfig, type Lang } from "@/lib/types";
 import { t, tf } from "@/lib/i18n";
+import { CategorySection } from "@/components/category-section";
+import { SkillCardDraggable } from "@/components/skill-card-draggable";
+import { CategoryManagerDialog } from "@/components/category-manager-dialog";
+import { SkillContentDialog } from "@/components/skill-content-dialog";
 
-interface GlobalSkillsTabProps {
+interface SkillListTabProps {
   lang: Lang;
 }
 
-export function GlobalSkillsTab({ lang }: GlobalSkillsTabProps) {
+export function SkillListTab({ lang }: SkillListTabProps) {
   const [skills, setSkills] = useState<SkillInfo[]>([]);
+  const [categoriesConfig, setCategoriesConfig] = useState<CategoriesConfig>({ categories: [], assignments: {}, globalSkills: [] });
   const [loading, setLoading] = useState(true);
+  const [categoryDialogOpen, setCategoryDialogOpen] = useState(false);
+  const [collapsedCategories, setCollapsedCategories] = useState<Set<string>>(new Set());
+  const [activeSkill, setActiveSkill] = useState<SkillInfo | null>(null);
+  const [renameDialogOpen, setRenameDialogOpen] = useState(false);
+  const [renamingCategory, setRenamingCategory] = useState<CategoryItem | null>(null);
+  const [renameValue, setRenameValue] = useState("");
+  const [contentDialogOpen, setContentDialogOpen] = useState(false);
+  const [viewingSkill, setViewingSkill] = useState<SkillInfo | null>(null);
+
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }));
 
   const fetchData = useCallback(async () => {
-    const res = await fetch("/api/skills");
-    const data: SkillInfo[] = await res.json();
-    setSkills(data);
+    const [skillsRes, categoriesRes] = await Promise.all([
+      fetch("/api/skills"),
+      fetch("/api/categories"),
+    ]);
+    const skillsData = await skillsRes.json();
+    const categoriesData = await categoriesRes.json();
+    setSkills(skillsData);
+    setCategoriesConfig(categoriesData);
     setLoading(false);
   }, []);
 
@@ -34,16 +77,156 @@ export function GlobalSkillsTab({ lang }: GlobalSkillsTabProps) {
     fetchData();
   }, [fetchData]);
 
-  const globalSkills = skills.filter((s) => s.isGlobal);
+  const enabledSkills = skills.filter((s) => s.enabled);
+  const disabledSkills = skills.filter((s) => !s.enabled);
+  const sortedCategories = [...categoriesConfig.categories].sort((a, b) => a.order - b.order);
 
-  async function removeFromGlobal(name: string) {
+  async function toggleSkill(name: string, enabled: boolean) {
     await fetch("/api/skills", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, action: "unmarkGlobal" }),
+      body: JSON.stringify({ name, enabled }),
     });
-    setSkills((prev) => prev.map((s) => (s.name === name ? { ...s, isGlobal: false } : s)));
-    toast.success(tf(lang, "toastUnmarkedGlobal", name));
+    setSkills((prev) => prev.map((s) => (s.name === name ? { ...s, enabled } : s)));
+    toast.success(enabled ? tf(lang, "toastEnabled", name) : tf(lang, "toastDisabled", name));
+  }
+
+  async function toggleGlobal(name: string, isGlobal: boolean) {
+    await fetch("/api/skills", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, action: isGlobal ? "markGlobal" : "unmarkGlobal" }),
+    });
+    setSkills((prev) => prev.map((s) => (s.name === name ? { ...s, isGlobal } : s)));
+    toast.success(isGlobal ? tf(lang, "toastMarkedGlobal", name) : tf(lang, "toastUnmarkedGlobal", name));
+  }
+
+  async function assignSkillToCategory(skillName: string, categoryId: string) {
+    const currentCat = categoriesConfig.assignments[skillName] || "other";
+    if (categoryId === currentCat) return;
+    setCategoriesConfig((prev) => ({
+      ...prev,
+      assignments: { ...prev.assignments, [skillName]: categoryId },
+    }));
+    setSkills((prev) => prev.map((s) => (s.name === skillName ? { ...s, categoryId } : s)));
+    const catName = categoriesConfig.categories.find((c) => c.id === categoryId)?.name || categoryId;
+    await fetch("/api/categories/assign", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ skillName, categoryId }),
+    });
+    toast.success(tf(lang, "toastMoved", skillName, catName));
+  }
+
+  async function createCategory(name: string) {
+    const res = await fetch("/api/categories", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name }),
+    });
+    const item = await res.json();
+    setCategoriesConfig((prev) => ({
+      ...prev,
+      categories: [...prev.categories, item],
+    }));
+    toast.success(tf(lang, "toastCategoryCreated", name));
+  }
+
+  async function renameCategory(id: string, name: string) {
+    await fetch("/api/categories", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id, name }),
+    });
+    setCategoriesConfig((prev) => ({
+      ...prev,
+      categories: prev.categories.map((c) => (c.id === id ? { ...c, name } : c)),
+    }));
+    toast.success(tf(lang, "toastCategoryRenamed", name));
+  }
+
+  async function deleteCategory(id: string) {
+    const catName = categoriesConfig.categories.find((c) => c.id === id)?.name || id;
+    await fetch("/api/categories", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "delete", id }),
+    });
+    setCategoriesConfig((prev) => {
+      const newAssignments = { ...prev.assignments };
+      for (const key of Object.keys(newAssignments)) {
+        if (newAssignments[key] === id) newAssignments[key] = "other";
+      }
+      return {
+        categories: prev.categories.filter((c) => c.id !== id),
+        assignments: newAssignments,
+        globalSkills: prev.globalSkills,
+      };
+    });
+    setSkills((prev) => prev.map((s) => (s.categoryId === id ? { ...s, categoryId: "other" } : s)));
+    toast.success(tf(lang, "toastCategoryDeleted", catName));
+  }
+
+  async function reorderCategories(orderedIds: string[]) {
+    await fetch("/api/categories", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ orderedIds }),
+    });
+    setCategoriesConfig((prev) => {
+      const newCategories = orderedIds.map((id, idx) => {
+        const cat = prev.categories.find((c) => c.id === id);
+        return cat ? { ...cat, order: idx } : cat!;
+      }).filter(Boolean);
+      return { ...prev, categories: newCategories };
+    });
+  }
+
+  function toggleCollapse(categoryId: string) {
+    setCollapsedCategories((prev) => {
+      const next = new Set(prev);
+      if (next.has(categoryId)) next.delete(categoryId);
+      else next.add(categoryId);
+      return next;
+    });
+  }
+
+  function openRenameDialog(category: CategoryItem) {
+    setRenamingCategory(category);
+    setRenameValue(category.name);
+    setRenameDialogOpen(true);
+  }
+
+  function handleRenameSubmit() {
+    if (renamingCategory && renameValue.trim()) {
+      renameCategory(renamingCategory.id, renameValue.trim());
+    }
+    setRenameDialogOpen(false);
+    setRenamingCategory(null);
+  }
+
+  function handleDragStart(event: DragStartEvent) {
+    const name = event.active.id as string;
+    const skill = skills.find((s) => s.name === name);
+    setActiveSkill(skill || null);
+  }
+
+  function handleDragEnd(event: DragEndEvent) {
+    setActiveSkill(null);
+    const { active, over } = event;
+    if (!over) return;
+    const skillName = active.id as string;
+    const targetCategoryId = over.id as string;
+    assignSkillToCategory(skillName, targetCategoryId);
+  }
+
+  function skillsInCategory(catId: string) {
+    return skills.filter((s) => s.categoryId === catId);
+  }
+
+  function openSkillContent(skill: SkillInfo) {
+    setViewingSkill(skill);
+    setContentDialogOpen(true);
   }
 
   if (loading) {
@@ -58,47 +241,294 @@ export function GlobalSkillsTab({ lang }: GlobalSkillsTabProps) {
   }
 
   return (
-    <div className="space-y-4">
-      <div className="text-sm text-muted-foreground">
-        {globalSkills.length} {t(lang, "globalSkillCount")}
-      </div>
-
-      {globalSkills.length === 0 ? (
-        <div className="text-center py-12 text-muted-foreground text-sm">
-          <Globe size={32} className="mx-auto mb-2 opacity-50" />
-          {t(lang, "noGlobalSkills")}
+    <div className="space-y-6">
+      {/* Skills */}
+      <div>
+        <div className="flex items-center justify-between mb-3">
+          <h2 className="text-lg font-semibold flex items-center gap-2">
+            <Cpu size={18} />
+            {t(lang, "skills")}
+          </h2>
+          <Button size="sm" variant="outline" onClick={() => setCategoryDialogOpen(true)}>
+            <Settings2 size={14} className="mr-1" />
+            {t(lang, "manageCategories")}
+          </Button>
         </div>
-      ) : (
-        <div className="grid gap-2">
-          {globalSkills.map((skill) => (
-            <Card key={skill.name}>
-              <CardContent className="py-3 px-4 flex items-center justify-between gap-2">
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <Globe size={14} className="text-primary shrink-0" />
-                    <span className="font-medium text-sm">{skill.name}</span>
-                    <span className="text-xs text-muted-foreground">
-                      ~{skill.estimatedTokens.toLocaleString()} {t(lang, "tokens")}
-                    </span>
-                  </div>
-                  {skill.description && (
-                    <p className="text-xs text-muted-foreground mt-0.5 ml-6 truncate">{skill.description}</p>
+
+        <Tabs defaultValue="all">
+          <TabsList className="mb-4 flex-wrap h-auto gap-1">
+            <TabsTrigger value="all">{tf(lang, "all", skills.length)}</TabsTrigger>
+            <TabsTrigger value="enabled">{tf(lang, "enabled", enabledSkills.length)}</TabsTrigger>
+            <TabsTrigger value="disabled">{tf(lang, "disabled", disabledSkills.length)}</TabsTrigger>
+            {sortedCategories.map((cat) => (
+              <TabsTrigger key={cat.id} value={cat.id}>
+                {cat.name} ({skillsInCategory(cat.id).length})
+              </TabsTrigger>
+            ))}
+          </TabsList>
+
+          {/* All tab: grouped by category with DnD */}
+          <TabsContent value="all">
+            <div className="flex items-center gap-2 mb-3">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={disabledSkills.length === 0}
+                onClick={async () => {
+                  for (const s of disabledSkills) await toggleSkill(s.name, true);
+                }}
+              >
+                <Power size={14} className="mr-1" />
+                {t(lang, "enableAll")}
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={enabledSkills.length === 0}
+                onClick={async () => {
+                  for (const s of enabledSkills) await toggleSkill(s.name, false);
+                }}
+              >
+                <PowerOff size={14} className="mr-1" />
+                {t(lang, "disableAll")}
+              </Button>
+            </div>
+
+            <DndContext
+              sensors={sensors}
+              collisionDetection={closestCenter}
+              onDragStart={handleDragStart}
+              onDragEnd={handleDragEnd}
+            >
+              <div className="space-y-4">
+                {sortedCategories.map((cat) => {
+                  const catSkills = skillsInCategory(cat.id);
+                  const catDisabled = catSkills.filter((s) => !s.enabled);
+                  const catEnabled = catSkills.filter((s) => s.enabled);
+                  return (
+                    <CategorySection
+                      key={cat.id}
+                      category={cat}
+                      skills={catSkills}
+                      collapsed={collapsedCategories.has(cat.id)}
+                      onToggleCollapse={() => toggleCollapse(cat.id)}
+                      onRename={() => openRenameDialog(cat)}
+                      onDelete={() => deleteCategory(cat.id)}
+                      isDefault={cat.id === "other"}
+                      lang={lang}
+                    >
+                      <div className="flex items-center gap-2 mb-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="h-7 text-xs"
+                          disabled={catDisabled.length === 0}
+                          onClick={async () => {
+                            for (const s of catDisabled) await toggleSkill(s.name, true);
+                          }}
+                        >
+                          <Power size={12} className="mr-1" />
+                          {t(lang, "enableAll")}
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="h-7 text-xs"
+                          disabled={catEnabled.length === 0}
+                          onClick={async () => {
+                            for (const s of catEnabled) await toggleSkill(s.name, false);
+                          }}
+                        >
+                          <PowerOff size={12} className="mr-1" />
+                          {t(lang, "disableAll")}
+                        </Button>
+                      </div>
+                      {catSkills.map((skill) => (
+                        <SkillCardDraggable
+                          key={skill.name}
+                          skill={skill}
+                          categories={sortedCategories}
+                          lang={lang}
+                          onToggle={toggleSkill}
+                          onAssign={assignSkillToCategory}
+                          onToggleGlobal={toggleGlobal}
+                          onViewSkill={openSkillContent}
+                        />
+                      ))}
+                    </CategorySection>
+                  );
+                })}
+              </div>
+              <DragOverlay>
+                {activeSkill ? (
+                  <Card className="shadow-lg w-80">
+                    <CardContent className="py-3 px-4 flex items-center gap-2">
+                      <GripVertical size={16} className="text-muted-foreground" />
+                      <span className="font-medium text-sm">{activeSkill.name}</span>
+                      <span className="text-xs text-muted-foreground">
+                        ~{activeSkill.estimatedTokens.toLocaleString()} {t(lang, "tokens")}
+                      </span>
+                    </CardContent>
+                  </Card>
+                ) : null}
+              </DragOverlay>
+            </DndContext>
+          </TabsContent>
+
+          {/* Enabled / Disabled tabs */}
+          {["enabled", "disabled"].map((tab) => {
+            const filtered = tab === "enabled" ? enabledSkills : disabledSkills;
+            const tabDisabled = filtered.filter((s) => !s.enabled);
+            const tabEnabled = filtered.filter((s) => s.enabled);
+            return (
+              <TabsContent key={tab} value={tab}>
+                <div className="flex items-center gap-2 mb-3">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={tabDisabled.length === 0}
+                    onClick={async () => {
+                      for (const s of tabDisabled) await toggleSkill(s.name, true);
+                    }}
+                  >
+                    <Power size={14} className="mr-1" />
+                    {t(lang, "enableAll")}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={tabEnabled.length === 0}
+                    onClick={async () => {
+                      for (const s of tabEnabled) await toggleSkill(s.name, false);
+                    }}
+                  >
+                    <PowerOff size={14} className="mr-1" />
+                    {t(lang, "disableAll")}
+                  </Button>
+                </div>
+                <div className="grid gap-2">
+                  {filtered.map((skill) => (
+                    <SkillCardDraggable
+                      key={skill.name}
+                      skill={skill}
+                      categories={sortedCategories}
+                      lang={lang}
+                      onToggle={toggleSkill}
+                      onAssign={assignSkillToCategory}
+                      onToggleGlobal={toggleGlobal}
+                      onViewSkill={openSkillContent}
+                      showCategorySelect
+                    />
+                  ))}
+                  {filtered.length === 0 && (
+                    <div className="text-center py-8 text-muted-foreground text-sm">
+                      {t(lang, "noSkillsInView")}
+                    </div>
                   )}
                 </div>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  className="h-7 text-xs gap-1 text-muted-foreground hover:text-destructive"
-                  onClick={() => removeFromGlobal(skill.name)}
-                >
-                  <MinusCircle size={14} />
-                  {t(lang, "removeFromGlobal")}
-                </Button>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      )}
+              </TabsContent>
+            );
+          })}
+
+          {/* Individual category tabs */}
+          {sortedCategories.map((cat) => {
+            const catSkills = skillsInCategory(cat.id);
+            const catDisabled = catSkills.filter((s) => !s.enabled);
+            const catEnabled = catSkills.filter((s) => s.enabled);
+            return (
+              <TabsContent key={cat.id} value={cat.id}>
+                <div className="flex items-center gap-2 mb-3">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={catDisabled.length === 0}
+                    onClick={async () => {
+                      for (const s of catDisabled) await toggleSkill(s.name, true);
+                    }}
+                  >
+                    <Power size={14} className="mr-1" />
+                    {t(lang, "enableAll")}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={catEnabled.length === 0}
+                    onClick={async () => {
+                      for (const s of catEnabled) await toggleSkill(s.name, false);
+                    }}
+                  >
+                    <PowerOff size={14} className="mr-1" />
+                    {t(lang, "disableAll")}
+                  </Button>
+                </div>
+                <div className="grid gap-2">
+                  {catSkills.map((skill) => (
+                    <SkillCardDraggable
+                      key={skill.name}
+                      skill={skill}
+                      categories={sortedCategories}
+                      lang={lang}
+                      onToggle={toggleSkill}
+                      onAssign={assignSkillToCategory}
+                      onToggleGlobal={toggleGlobal}
+                      onViewSkill={openSkillContent}
+                      showCategorySelect
+                    />
+                  ))}
+                  {catSkills.length === 0 && (
+                    <div className="text-center py-8 text-muted-foreground text-sm">
+                      {t(lang, "noSkillsInView")}
+                    </div>
+                  )}
+                </div>
+              </TabsContent>
+            );
+          })}
+        </Tabs>
+      </div>
+
+      {/* Category Manager Dialog */}
+      <CategoryManagerDialog
+        open={categoryDialogOpen}
+        onOpenChange={setCategoryDialogOpen}
+        categories={categoriesConfig.categories}
+        lang={lang}
+        onCreate={createCategory}
+        onRename={renameCategory}
+        onDelete={deleteCategory}
+        onReorder={reorderCategories}
+      />
+
+      {/* Rename Category Dialog */}
+      <Dialog open={renameDialogOpen} onOpenChange={setRenameDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t(lang, "renameCategory")}</DialogTitle>
+            <DialogDescription>{t(lang, "renameCategoryDesc")}</DialogDescription>
+          </DialogHeader>
+          <div className="py-4">
+            <Input
+              value={renameValue}
+              onChange={(e) => setRenameValue(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && handleRenameSubmit()}
+              autoFocus
+            />
+          </div>
+          <DialogFooter>
+            <Button onClick={handleRenameSubmit} disabled={!renameValue.trim()}>
+              {t(lang, "rename")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Skill Content Dialog */}
+      <SkillContentDialog
+        open={contentDialogOpen}
+        onOpenChange={setContentDialogOpen}
+        skill={viewingSkill}
+        lang={lang}
+      />
     </div>
   );
 }

@@ -4,33 +4,30 @@ import { useDraggable } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
 import { GripVertical, Globe } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { type SkillInfo, type CategoryItem, type Profile, type Lang } from "@/lib/types";
+import { type SkillInfo, type CategoryItem, type Lang } from "@/lib/types";
 import { t } from "@/lib/i18n";
 
 interface SkillCardDraggableProps {
   skill: SkillInfo;
   categories: CategoryItem[];
-  profiles: Profile[];
   lang: Lang;
   onToggle: (name: string, enabled: boolean) => void;
   onAssign: (skillName: string, categoryId: string) => void;
-  onApplyProfile: (name: string) => void;
   onToggleGlobal?: (name: string, isGlobal: boolean) => void;
+  onViewSkill?: (skill: SkillInfo) => void;
   showCategorySelect?: boolean;
 }
 
 export function SkillCardDraggable({
   skill,
   categories,
-  profiles,
   lang,
   onToggle,
   onAssign,
-  onApplyProfile,
   onToggleGlobal,
+  onViewSkill,
   showCategorySelect = false,
 }: SkillCardDraggableProps) {
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
@@ -55,9 +52,14 @@ export function SkillCardDraggable({
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="font-medium text-sm">{skill.name}</span>
+            <span
+              className="font-medium text-sm cursor-pointer hover:underline underline-offset-2"
+              onClick={() => onViewSkill?.(skill)}
+            >
+              {skill.name}
+            </span>
             <span className="text-xs text-muted-foreground">
-              ~{skill.estimatedTokens.toLocaleString()} {lang === "zh" ? "tokens" : "tokens"}
+              ~{skill.estimatedTokens.toLocaleString()} {t(lang, "tokens")}
             </span>
           </div>
           {skill.description && (
@@ -78,23 +80,6 @@ export function SkillCardDraggable({
               ))}
             </select>
           )}
-          {profiles
-            .filter(
-              (p) =>
-                p.skills.includes(skill.name) ||
-                p.skills.includes("*") ||
-                p.skills.some((ps) => ps.endsWith("*") && skill.name.startsWith(ps.slice(0, -1)))
-            )
-            .map((p) => (
-              <Badge
-                key={p.name}
-                variant="outline"
-                className="text-xs cursor-pointer hover:bg-accent"
-                onClick={() => onApplyProfile(p.name)}
-              >
-                {p.name}
-              </Badge>
-            ))}
           {onToggleGlobal && (
             <Button
               size="sm"

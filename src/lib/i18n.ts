@@ -20,7 +20,7 @@ type StringKeys =
   | "noSchemes" | "selectSkills" | "applyResultTitle"
   | "skillsCopied" | "skillsSkipped"
   | "skillList" | "addToGlobal" | "removeFromGlobal"
-  | "noGlobalSkills" | "globalSkillCount";
+  | "noGlobalSkills" | "globalSkillCount" | "globalSkillsActive" | "availableSkills";
 
 type FnKeys =
   | "willSaveSkills" | "skill" | "all" | "enabled" | "disabled"
@@ -95,6 +95,8 @@ const strings: Record<Lang, Record<StringKeys, string>> = {
     removeFromGlobal: "Remove from Global",
     noGlobalSkills: "No global skills yet. Add skills from the skill list.",
     globalSkillCount: "global skills",
+    globalSkillsActive: "Active Global Skills",
+    availableSkills: "Available Skills",
   },
   zh: {
     title: "Claude 技能管理器",
@@ -159,6 +161,8 @@ const strings: Record<Lang, Record<StringKeys, string>> = {
     removeFromGlobal: "移出全局",
     noGlobalSkills: "暂无全局技能。从技能列表中添加。",
     globalSkillCount: "个全局技能",
+    globalSkillsActive: "已添加的全局技能",
+    availableSkills: "可添加的技能",
   },
 };
 

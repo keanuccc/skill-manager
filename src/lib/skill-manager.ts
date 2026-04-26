@@ -240,6 +240,25 @@ export function scanSkills(): SkillInfo[] {
   return skills.sort((a, b) => a.categoryId.localeCompare(b.categoryId) || a.name.localeCompare(b.name));
 }
 
+// --- Skill Content ---
+
+export function getSkillContent(skillName: string): { content: string; fileName: string } | null {
+  const normalDir = path.join(SKILLS_DIR, skillName);
+  const disabledDir = normalDir + ".disabled";
+  const dirPath = fs.existsSync(normalDir) ? normalDir : fs.existsSync(disabledDir) ? disabledDir : null;
+  if (!dirPath) return null;
+
+  const skillFile = path.join(dirPath, "SKILL.md");
+  const readmeFile = path.join(dirPath, "README.md");
+  const fileToRead = fs.existsSync(skillFile) ? skillFile : fs.existsSync(readmeFile) ? readmeFile : null;
+  if (!fileToRead) return null;
+
+  return {
+    content: fs.readFileSync(fileToRead, "utf-8"),
+    fileName: path.basename(fileToRead),
+  };
+}
+
 // --- Profiles ---
 
 export function getProfiles(): Profile[] {

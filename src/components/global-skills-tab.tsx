@@ -1,0 +1,130 @@
+"use client";
+
+import { useState, useEffect, useCallback } from "react";
+import {
+  Card,
+  CardContent,
+} from "@/components/ui/card";
+import { Switch } from "@/components/ui/switch";
+import { Badge } from "@/components/ui/badge";
+import { toast } from "sonner";
+import {
+  Globe,
+  Cpu,
+} from "lucide-react";
+import { type SkillInfo, type Lang } from "@/lib/types";
+import { t, tf } from "@/lib/i18n";
+import { SkillContentDialog } from "@/components/skill-content-dialog";
+
+interface GlobalSkillsTabProps {
+  lang: Lang;
+}
+
+export function GlobalSkillsTab({ lang }: GlobalSkillsTabProps) {
+  const [skills, setSkills] = useState<SkillInfo[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [contentDialogOpen, setContentDialogOpen] = useState(false);
+  const [viewingSkill, setViewingSkill] = useState<SkillInfo | null>(null);
+
+  const fetchData = useCallback(async () => {
+    const res = await fetch("/api/skills");
+    const data: SkillInfo[] = await res.json();
+    setSkills(data);
+    setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
+
+  async function toggleGlobal(name: string, isGlobal: boolean) {
+    await fetch("/api/skills", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, action: isGlobal ? "markGlobal" : "unmarkGlobal" }),
+    });
+    setSkills((prev) => prev.map((s) => (s.name === name ? { ...s, isGlobal } : s)));
+    toast.success(isGlobal ? tf(lang, "toastMarkedGlobal", name) : tf(lang, "toastUnmarkedGlobal", name));
+  }
+
+  function openSkillContent(skill: SkillInfo) {
+    setViewingSkill(skill);
+    setContentDialogOpen(true);
+  }
+
+  const globalSkills = skills.filter((s) => s.isGlobal);
+  const totalTokens = globalSkills.reduce((sum, s) => sum + s.estimatedTokens, 0);
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-20">
+        <div className="text-muted-foreground flex items-center gap-2">
+          <Cpu className="animate-spin" size={20} />
+          {t(lang, "loadingSkills")}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Stats */}
+      <div className="flex items-center gap-3 text-sm text-muted-foreground">
+        <Badge variant="outline" className="py-1 px-3">
+          <Globe size={14} className="mr-1.5" />
+          {globalSkills.length} {t(lang, "globalSkillCount")}
+        </Badge>
+        {globalSkills.length > 0 && (
+          <Badge variant="outline" className="py-1 px-3">
+            ~{totalTokens.toLocaleString()} {t(lang, "tokens")}
+          </Badge>
+        )}
+      </div>
+
+      {/* Global skills list */}
+      {globalSkills.length === 0 ? (
+        <div className="text-center py-12 text-muted-foreground text-sm">
+          <Globe size={32} className="mx-auto mb-2 opacity-50" />
+          {t(lang, "noGlobalSkills")}
+        </div>
+      ) : (
+        <div className="grid gap-2">
+          {globalSkills.map((skill) => (
+            <Card key={skill.name}>
+              <CardContent className="py-3 px-4 flex items-center justify-between gap-2">
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2">
+                    <Globe size={14} className="text-primary shrink-0" />
+                    <span
+                      className="font-medium text-sm cursor-pointer hover:underline underline-offset-2"
+                      onClick={() => openSkillContent(skill)}
+                    >
+                      {skill.name}
+                    </span>
+                    <span className="text-xs text-muted-foreground">
+                      ~{skill.estimatedTokens.toLocaleString()} {t(lang, "tokens")}
+                    </span>
+                  </div>
+                  {skill.description && (
+                    <p className="text-xs text-muted-foreground mt-0.5 ml-6 truncate">{skill.description}</p>
+                  )}
+                </div>
+                <Switch
+                  checked={skill.isGlobal}
+                  onCheckedChange={(checked) => toggleGlobal(skill.name, checked)}
+                />
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
+
+      <SkillContentDialog
+        open={contentDialogOpen}
+        onOpenChange={setContentDialogOpen}
+        skill={viewingSkill}
+        lang={lang}
+      />
+    </div>
+  );
+}

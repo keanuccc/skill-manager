@@ -1,7 +1,13 @@
-import { NextResponse } from "next/server";
-import { scanSkills, enableSkill, disableSkill, markSkillGlobal, unmarkSkillGlobal } from "@/lib/skill-manager";
+import { NextRequest, NextResponse } from "next/server";
+import { scanSkills, enableSkill, disableSkill, markSkillGlobal, unmarkSkillGlobal, getSkillContent } from "@/lib/skill-manager";
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const name = request.nextUrl.searchParams.get("name");
+  if (name) {
+    const result = getSkillContent(name);
+    if (!result) return NextResponse.json({ error: "Skill not found" }, { status: 404 });
+    return NextResponse.json(result);
+  }
   const skills = scanSkills();
   return NextResponse.json(skills);
 }

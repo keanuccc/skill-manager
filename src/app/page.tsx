@@ -20,7 +20,7 @@ export default function Home() {
   });
   const [topTab, setTopTab] = useState("list");
   const [listStats, setListStats] = useState({ enabled: 0, total: 0, tokens: 0 });
-  const [globalStats, setGlobalStats] = useState({ count: 0 });
+  const [globalStats, setGlobalStats] = useState({ count: 0, tokens: 0 });
   const [projectStats, setProjectStats] = useState({ schemes: 0, totalSkills: 0 });
 
   const fetchStats = useCallback(async () => {
@@ -34,7 +34,10 @@ export default function Home() {
         total: skills.length,
         tokens: enabled.reduce((sum, s) => sum + s.estimatedTokens, 0),
       });
-      setGlobalStats({ count: global.length });
+      setGlobalStats({
+        count: global.length,
+        tokens: global.reduce((sum, s) => sum + s.estimatedTokens, 0),
+      });
     } else {
       const res = await fetch("/api/project-skills");
       const schemes = await res.json();
@@ -77,10 +80,18 @@ export default function Home() {
               </>
             )}
             {topTab === "global" && (
-              <Badge variant="outline" className="text-sm py-1 px-3">
-                <Globe size={14} className="mr-1.5" />
-                {globalStats.count} {t(lang, "globalSkillCount")}
-              </Badge>
+              <>
+                <Badge variant="outline" className="text-sm py-1 px-3">
+                  <Globe size={14} className="mr-1.5" />
+                  {globalStats.count} {t(lang, "globalSkillCount")}
+                </Badge>
+                {globalStats.count > 0 && (
+                  <Badge variant="outline" className="text-sm py-1 px-3">
+                    <Tag size={14} className="mr-1.5" />
+                    ~{globalStats.tokens.toLocaleString()} {t(lang, "tokens")}
+                  </Badge>
+                )}
+              </>
             )}
             {topTab === "project" && (
               <>

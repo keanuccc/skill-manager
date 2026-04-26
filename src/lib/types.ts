@@ -22,6 +22,7 @@ export interface CategoryItem {
 export interface CategoriesConfig {
   categories: CategoryItem[];
   assignments: Record<string, string>;
+  globalSkills: string[];
 }
 
 export interface ProjectSkillScheme {
