@@ -5,6 +5,7 @@ export interface SkillInfo {
   estimatedTokens: number;
   enabled: boolean;
   categoryId: string;
+  isGlobal: boolean;
 }
 
 export interface Profile {

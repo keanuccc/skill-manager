@@ -2,11 +2,13 @@
 
 import { useDraggable } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
-import { GripVertical } from "lucide-react";
+import { GripVertical, Globe } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { type SkillInfo, type CategoryItem, type Profile, type Lang } from "@/lib/types";
+import { t } from "@/lib/i18n";
 
 interface SkillCardDraggableProps {
   skill: SkillInfo;
@@ -16,6 +18,7 @@ interface SkillCardDraggableProps {
   onToggle: (name: string, enabled: boolean) => void;
   onAssign: (skillName: string, categoryId: string) => void;
   onApplyProfile: (name: string) => void;
+  onToggleGlobal?: (name: string, isGlobal: boolean) => void;
   showCategorySelect?: boolean;
 }
 
@@ -27,6 +30,7 @@ export function SkillCardDraggable({
   onToggle,
   onAssign,
   onApplyProfile,
+  onToggleGlobal,
   showCategorySelect = false,
 }: SkillCardDraggableProps) {
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
@@ -91,6 +95,20 @@ export function SkillCardDraggable({
                 {p.name}
               </Badge>
             ))}
+          {onToggleGlobal && (
+            <Button
+              size="sm"
+              variant={skill.isGlobal ? "default" : "outline"}
+              className="h-6 px-2 text-xs gap-1"
+              onClick={() => onToggleGlobal(skill.name, !skill.isGlobal)}
+            >
+              <Globe size={10} />
+              {skill.isGlobal
+                ? t(lang, "removeFromGlobal")
+                : t(lang, "addToGlobal")
+              }
+            </Button>
+          )}
           <Switch
             checked={skill.enabled}
             onCheckedChange={(checked) => onToggle(skill.name, checked)}

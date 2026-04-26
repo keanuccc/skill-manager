@@ -6,9 +6,10 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Toaster } from "sonner";
-import { Cpu, Tag, Languages, Globe, FolderOpen } from "lucide-react";
+import { Cpu, Tag, Languages, Globe, FolderOpen, List } from "lucide-react";
 import { type SkillInfo, type Lang } from "@/lib/types";
 import { t } from "@/lib/i18n";
+import { SkillListTab } from "@/components/skill-list-tab";
 import { GlobalSkillsTab } from "@/components/global-skills-tab";
 import { ProjectSkillsTab } from "@/components/project-skills-tab";
 
@@ -17,20 +18,23 @@ export default function Home() {
     if (typeof window === "undefined") return "en";
     return (localStorage.getItem("lang") as Lang) || (navigator.language.startsWith("zh") ? "zh" : "en");
   });
-  const [topTab, setTopTab] = useState("global");
-  const [globalStats, setGlobalStats] = useState({ enabled: 0, total: 0, tokens: 0 });
+  const [topTab, setTopTab] = useState("list");
+  const [listStats, setListStats] = useState({ enabled: 0, total: 0, tokens: 0 });
+  const [globalStats, setGlobalStats] = useState({ count: 0 });
   const [projectStats, setProjectStats] = useState({ schemes: 0, totalSkills: 0 });
 
   const fetchStats = useCallback(async () => {
-    if (topTab === "global") {
+    if (topTab === "list" || topTab === "global") {
       const res = await fetch("/api/skills");
       const skills: SkillInfo[] = await res.json();
       const enabled = skills.filter((s) => s.enabled);
-      setGlobalStats({
+      const global = skills.filter((s) => s.isGlobal);
+      setListStats({
         enabled: enabled.length,
         total: skills.length,
         tokens: enabled.reduce((sum, s) => sum + s.estimatedTokens, 0),
       });
+      setGlobalStats({ count: global.length });
     } else {
       const res = await fetch("/api/project-skills");
       const schemes = await res.json();
@@ -60,18 +64,25 @@ export default function Home() {
             <p className="text-muted-foreground text-sm mt-1">{t(lang, "subtitle")}</p>
           </div>
           <div className="flex items-center gap-3">
-            {topTab === "global" ? (
+            {topTab === "list" && (
               <>
                 <Badge variant="outline" className="text-sm py-1 px-3">
                   <Cpu size={14} className="mr-1.5" />
-                  {globalStats.enabled}/{globalStats.total} {t(lang, "active")}
+                  {listStats.enabled}/{listStats.total} {t(lang, "active")}
                 </Badge>
                 <Badge variant="outline" className="text-sm py-1 px-3">
                   <Tag size={14} className="mr-1.5" />
-                  ~{globalStats.tokens.toLocaleString()} {t(lang, "tokens")}
+                  ~{listStats.tokens.toLocaleString()} {t(lang, "tokens")}
                 </Badge>
               </>
-            ) : (
+            )}
+            {topTab === "global" && (
+              <Badge variant="outline" className="text-sm py-1 px-3">
+                <Globe size={14} className="mr-1.5" />
+                {globalStats.count} {t(lang, "globalSkillCount")}
+              </Badge>
+            )}
+            {topTab === "project" && (
               <>
                 <Badge variant="outline" className="text-sm py-1 px-3">
                   <FolderOpen size={14} className="mr-1.5" />
@@ -92,9 +103,13 @@ export default function Home() {
 
         <Separator />
 
-        {/* Top-level Tabs */}
+        {/* Three top-level Tabs */}
         <Tabs value={topTab} onValueChange={setTopTab}>
           <TabsList className="mb-4">
+            <TabsTrigger value="list" className="gap-1.5">
+              <List size={14} />
+              {t(lang, "skillList")}
+            </TabsTrigger>
             <TabsTrigger value="global" className="gap-1.5">
               <Globe size={14} />
               {t(lang, "globalSkills")}
@@ -104,6 +119,10 @@ export default function Home() {
               {t(lang, "projectSkills")}
             </TabsTrigger>
           </TabsList>
+
+          <TabsContent value="list">
+            <SkillListTab lang={lang} />
+          </TabsContent>
 
           <TabsContent value="global">
             <GlobalSkillsTab lang={lang} />

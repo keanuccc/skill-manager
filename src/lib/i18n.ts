@@ -18,7 +18,9 @@ type StringKeys =
   | "schemeDescriptionPlaceholder" | "applyToProject" | "applyScheme"
   | "applySchemeDesc" | "targetProjectPath" | "targetPathPlaceholder"
   | "noSchemes" | "selectSkills" | "applyResultTitle"
-  | "skillsCopied" | "skillsSkipped";
+  | "skillsCopied" | "skillsSkipped"
+  | "skillList" | "addToGlobal" | "removeFromGlobal"
+  | "noGlobalSkills" | "globalSkillCount";
 
 type FnKeys =
   | "willSaveSkills" | "skill" | "all" | "enabled" | "disabled"
@@ -26,7 +28,8 @@ type FnKeys =
   | "toastDeleted" | "toastCreated" | "toastMoved"
   | "toastCategoryCreated" | "toastCategoryRenamed" | "toastCategoryDeleted"
   | "toastSchemeCreated" | "toastSchemeUpdated" | "toastSchemeDeleted"
-  | "toastSchemeApplied" | "toastSchemeApplyFailed";
+  | "toastSchemeApplied" | "toastSchemeApplyFailed"
+  | "toastMarkedGlobal" | "toastUnmarkedGlobal";
 
 const strings: Record<Lang, Record<StringKeys, string>> = {
   en: {
@@ -87,6 +90,11 @@ const strings: Record<Lang, Record<StringKeys, string>> = {
     applyResultTitle: "Apply Result",
     skillsCopied: "skills copied",
     skillsSkipped: "skills skipped (not found)",
+    skillList: "Skill List",
+    addToGlobal: "Add to Global",
+    removeFromGlobal: "Remove from Global",
+    noGlobalSkills: "No global skills yet. Add skills from the skill list.",
+    globalSkillCount: "global skills",
   },
   zh: {
     title: "Claude 技能管理器",
@@ -146,6 +154,11 @@ const strings: Record<Lang, Record<StringKeys, string>> = {
     applyResultTitle: "应用结果",
     skillsCopied: "个技能已复制",
     skillsSkipped: "个技能已跳过（未找到）",
+    skillList: "技能列表",
+    addToGlobal: "加入全局",
+    removeFromGlobal: "移出全局",
+    noGlobalSkills: "暂无全局技能。从技能列表中添加。",
+    globalSkillCount: "个全局技能",
   },
 };
 
@@ -175,6 +188,8 @@ const fns: Record<Lang, Record<FnKeys, (...args: unknown[]) => string>> = {
       `Applied "${name}": ${count} skills copied to ${path}`,
     toastSchemeApplyFailed: (name, error) =>
       `Failed to apply "${name}": ${error}`,
+    toastMarkedGlobal: (name) => `Added "${name}" to global skills`,
+    toastUnmarkedGlobal: (name) => `Removed "${name}" from global skills`,
   },
   zh: {
     willSaveSkills: (count) => `将保存 ${count} 个当前启用的技能`,
@@ -201,6 +216,8 @@ const fns: Record<Lang, Record<FnKeys, (...args: unknown[]) => string>> = {
       `已应用"${name}"：${count} 个技能已复制到 ${path}`,
     toastSchemeApplyFailed: (name, error) =>
       `应用"${name}"失败：${error}`,
+    toastMarkedGlobal: (name) => `已将"${name}"加入全局技能`,
+    toastUnmarkedGlobal: (name) => `已将"${name}"移出全局技能`,
   },
 };
 

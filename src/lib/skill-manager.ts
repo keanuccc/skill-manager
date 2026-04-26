@@ -16,6 +16,7 @@ export interface SkillInfo {
   estimatedTokens: number;
   enabled: boolean;
   categoryId: string;
+  isGlobal: boolean;
 }
 
 export interface Profile {
@@ -32,6 +33,7 @@ export interface CategoryItem {
 export interface CategoriesConfig {
   categories: CategoryItem[];
   assignments: Record<string, string>;
+  globalSkills: string[];
 }
 
 export interface ProjectSkillScheme {
@@ -77,7 +79,7 @@ function extractDescription(content: string): string {
   }
 }
 
-function parseSkillDir(dirName: string, dirPath: string, enabled: boolean, categoryId: string): SkillInfo | null {
+function parseSkillDir(dirName: string, dirPath: string, enabled: boolean, categoryId: string, isGlobal: boolean): SkillInfo | null {
   const skillFile = path.join(dirPath, "SKILL.md");
   const readmeFile = path.join(dirPath, "README.md");
   const fileToRead = fs.existsSync(skillFile) ? skillFile : fs.existsSync(readmeFile) ? readmeFile : null;
@@ -95,6 +97,7 @@ function parseSkillDir(dirName: string, dirPath: string, enabled: boolean, categ
     estimatedTokens: Math.ceil(stats.size / 4),
     enabled,
     categoryId,
+    isGlobal,
   };
 }
 
@@ -103,7 +106,9 @@ function parseSkillDir(dirName: string, dirPath: string, enabled: boolean, categ
 export function getCategories(): CategoriesConfig {
   ensureProfilesDir();
   if (fs.existsSync(CATEGORIES_FILE)) {
-    return JSON.parse(fs.readFileSync(CATEGORIES_FILE, "utf-8"));
+    const config = JSON.parse(fs.readFileSync(CATEGORIES_FILE, "utf-8"));
+    if (!config.globalSkills) config.globalSkills = [];
+    return config;
   }
 
   // First-time migration from legacy categorize()
@@ -128,6 +133,7 @@ export function getCategories(): CategoriesConfig {
       { id: "other", name: "其他", order: 3 },
     ],
     assignments,
+    globalSkills: [],
   };
   saveCategories(config);
   return config;
@@ -182,6 +188,20 @@ export function assignSkillToCategory(skillName: string, categoryId: string): vo
   saveCategories(config);
 }
 
+export function markSkillGlobal(skillName: string): void {
+  const config = getCategories();
+  if (!config.globalSkills.includes(skillName)) {
+    config.globalSkills.push(skillName);
+    saveCategories(config);
+  }
+}
+
+export function unmarkSkillGlobal(skillName: string): void {
+  const config = getCategories();
+  config.globalSkills = config.globalSkills.filter((s) => s !== skillName);
+  saveCategories(config);
+}
+
 export function reorderCategories(orderedIds: string[]): void {
   const config = getCategories();
   orderedIds.forEach((id, idx) => {
@@ -212,7 +232,8 @@ export function scanSkills(): SkillInfo[] {
     seen.add(name);
 
     const categoryId = categoriesConfig.assignments[name] || "other";
-    const skill = parseSkillDir(entryName, fullPath, isEnabled, categoryId);
+    const isGlobal = categoriesConfig.globalSkills.includes(name);
+    const skill = parseSkillDir(entryName, fullPath, isEnabled, categoryId, isGlobal);
     if (skill) skills.push(skill);
   }
 
