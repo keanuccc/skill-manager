@@ -8,7 +8,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { type Lang } from "@/lib/types";
 import { t, tf } from "@/lib/i18n";
 import { toast } from "sonner";
-import { Upload, Link, FileText } from "lucide-react";
+import { Upload, Link, FileText, Check } from "lucide-react";
 
 interface FileUrlImportPanelProps {
   lang: Lang;
@@ -22,6 +22,7 @@ export function FileUrlImportPanel({ lang, onImportComplete }: FileUrlImportPane
   const [file, setFile] = useState<File | null>(null);
   const [overwrite, setOverwrite] = useState(false);
   const [importing, setImporting] = useState(false);
+  const [imported, setImported] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -63,10 +64,14 @@ export function FileUrlImportPanel({ lang, onImportComplete }: FileUrlImportPane
           ? tf(lang, "toastSkillOverwritten", result.skillName)
           : tf(lang, "toastSkillImported", result.skillName));
         onImportComplete();
-        setSkillName("");
-        setUrl("");
-        setFile(null);
-        if (fileInputRef.current) fileInputRef.current.value = "";
+        setImported(true);
+        setTimeout(() => {
+          setSkillName("");
+          setUrl("");
+          setFile(null);
+          setImported(false);
+          if (fileInputRef.current) fileInputRef.current.value = "";
+        }, 1500);
       } else {
         if (result.error === "already exists") {
           toast.error(tf(lang, "toastSkillAlreadyExists", skillName));
@@ -84,45 +89,48 @@ export function FileUrlImportPanel({ lang, onImportComplete }: FileUrlImportPane
   const canImport = skillName.trim() && (mode === "file" ? file : url.trim());
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       {/* Mode toggle */}
-      <div className="flex gap-2">
-        <Button
-          size="sm"
-          variant={mode === "file" ? "default" : "outline"}
+      <div className="grid grid-cols-2 gap-2">
+        <button
           onClick={() => setMode("file")}
-          className="gap-1.5"
+          className={`flex items-center justify-center gap-2 rounded-lg border p-3 text-sm font-medium transition-colors ${
+            mode === "file"
+              ? "border-primary bg-primary/5 text-primary"
+              : "border-border text-muted-foreground hover:bg-muted/30"
+          }`}
         >
-          <FileText size={14} />
+          <FileText size={16} />
           {t(lang, "importFromFile")}
-        </Button>
-        <Button
-          size="sm"
-          variant={mode === "url" ? "default" : "outline"}
+        </button>
+        <button
           onClick={() => setMode("url")}
-          className="gap-1.5"
+          className={`flex items-center justify-center gap-2 rounded-lg border p-3 text-sm font-medium transition-colors ${
+            mode === "url"
+              ? "border-primary bg-primary/5 text-primary"
+              : "border-border text-muted-foreground hover:bg-muted/30"
+          }`}
         >
-          <Link size={14} />
+          <Link size={16} />
           {t(lang, "importFromUrl")}
-        </Button>
+        </button>
       </div>
 
       {/* Skill name */}
-      <div>
-        <Label htmlFor="import-skill-name">{t(lang, "skillName")}</Label>
+      <div className="space-y-1.5">
+        <Label htmlFor="import-skill-name" className="text-sm">{t(lang, "skillName")}</Label>
         <Input
           id="import-skill-name"
           value={skillName}
           onChange={(e) => setSkillName(e.target.value)}
           placeholder={t(lang, "skillNamePlaceholder")}
-          className="mt-1.5"
         />
       </div>
 
       {/* File or URL input */}
       {mode === "file" ? (
-        <div>
-          <Label>{t(lang, "selectFile")}</Label>
+        <div className="space-y-1.5">
+          <Label className="text-sm">{t(lang, "selectFile")}</Label>
           <input
             ref={fileInputRef}
             type="file"
@@ -130,43 +138,73 @@ export function FileUrlImportPanel({ lang, onImportComplete }: FileUrlImportPane
             onChange={handleFileChange}
             className="hidden"
           />
-          <Button
-            variant="outline"
-            className="w-full mt-1.5 justify-start text-muted-foreground"
+          <button
             onClick={() => fileInputRef.current?.click()}
+            className={`w-full rounded-lg border-2 border-dashed p-5 text-sm transition-colors flex flex-col items-center gap-2 ${
+              file
+                ? "border-primary/30 bg-primary/5 text-primary"
+                : "border-muted-foreground/20 text-muted-foreground hover:border-muted-foreground/40 hover:bg-muted/20"
+            }`}
           >
-            <Upload size={14} className="mr-2" />
-            {file ? file.name : t(lang, "selectFile") + " (.md)"}
-          </Button>
+            {file ? (
+              <>
+                <FileText size={20} />
+                <span className="font-medium">{file.name}</span>
+                <span className="text-xs text-muted-foreground">
+                  {(file.size / 1024).toFixed(1)} KB
+                </span>
+              </>
+            ) : (
+              <>
+                <Upload size={20} />
+                <span>{t(lang, "selectFile")} (.md)</span>
+              </>
+            )}
+          </button>
         </div>
       ) : (
-        <div>
-          <Label htmlFor="import-url">URL</Label>
+        <div className="space-y-1.5">
+          <Label htmlFor="import-url" className="text-sm">URL</Label>
           <Input
             id="import-url"
             value={url}
             onChange={(e) => setUrl(e.target.value)}
             placeholder={t(lang, "urlPlaceholder")}
-            className="mt-1.5"
           />
+          <p className="text-xs text-muted-foreground">
+            {lang === "zh"
+              ? "支持 GitHub Raw URL 等直接链接到 .md 文件的地址"
+              : "Supports direct links to .md files, e.g. GitHub Raw URLs"}
+          </p>
         </div>
       )}
 
       {/* Overwrite checkbox */}
-      <div className="flex items-center gap-1.5">
+      <label className="flex items-center gap-2 cursor-pointer select-none">
         <Checkbox
-          id="overwrite-fu"
           checked={overwrite}
           onCheckedChange={(v) => setOverwrite(v === true)}
         />
-        <Label htmlFor="overwrite-fu" className="text-sm text-muted-foreground cursor-pointer">
-          {t(lang, "overwriteExisting")}
-        </Label>
-      </div>
+        <span className="text-sm text-muted-foreground">{t(lang, "overwriteExisting")}</span>
+      </label>
 
       {/* Import button */}
-      <Button onClick={handleImport} disabled={!canImport || importing} className="w-full">
-        {importing ? t(lang, "importing") : t(lang, "import")}
+      <Button
+        onClick={handleImport}
+        disabled={!canImport || importing || imported}
+        className="w-full"
+        size="lg"
+      >
+        {imported ? (
+          <>
+            <Check size={16} className="mr-1.5" />
+            {lang === "zh" ? "导入成功" : "Imported"}
+          </>
+        ) : importing ? (
+          t(lang, "importing")
+        ) : (
+          t(lang, "import")
+        )}
       </Button>
     </div>
   );

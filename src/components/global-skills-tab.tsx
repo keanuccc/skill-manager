@@ -13,7 +13,7 @@ import {
   Cpu,
 } from "lucide-react";
 import { type SkillInfo, type Lang } from "@/lib/types";
-import { t, tf } from "@/lib/i18n";
+import { t, tf, getSkillDescription } from "@/lib/i18n";
 import { SkillContentDialog } from "@/components/skill-content-dialog";
 
 interface GlobalSkillsTabProps {
@@ -105,8 +105,8 @@ export function GlobalSkillsTab({ lang, onDataChange }: GlobalSkillsTabProps) {
                         ~{skill.estimatedTokens.toLocaleString()} {t(lang, "tokens")}
                       </span>
                     </div>
-                    {skill.description && (
-                      <p className="text-xs text-muted-foreground mt-0.5 ml-6 truncate">{skill.description}</p>
+                    {(skill.description || lang === "zh") && (
+                      <p className="text-xs text-muted-foreground mt-0.5 ml-6 truncate">{getSkillDescription(lang, skill.name, skill.description)}</p>
                     )}
                   </div>
                   <Switch
@@ -140,8 +140,8 @@ export function GlobalSkillsTab({ lang, onDataChange }: GlobalSkillsTabProps) {
                         ~{skill.estimatedTokens.toLocaleString()} {t(lang, "tokens")}
                       </span>
                     </div>
-                    {skill.description && (
-                      <p className="text-xs text-muted-foreground mt-0.5 truncate">{skill.description}</p>
+                    {(skill.description || lang === "zh") && (
+                      <p className="text-xs text-muted-foreground mt-0.5 truncate">{getSkillDescription(lang, skill.name, skill.description)}</p>
                     )}
                   </div>
                   <Switch

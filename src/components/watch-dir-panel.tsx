@@ -3,14 +3,13 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Separator } from "@/components/ui/separator";
 import { type Lang, type WatchDir, type DiscoveredSkill } from "@/lib/types";
-import { t, tf } from "@/lib/i18n";
+import { t, tf, getSkillDescription } from "@/lib/i18n";
 import { toast } from "sonner";
-import { Plus, Trash2, RefreshCw, Download, FolderSearch } from "lucide-react";
+import { Plus, Trash2, RefreshCw, Download, FolderSearch, FolderOpen, Check } from "lucide-react";
 
 interface ScanResult {
   watchDir: WatchDir;
@@ -135,7 +134,6 @@ export function WatchDirPanel({ lang, onImportComplete }: WatchDirPanelProps) {
           ? tf(lang, "toastSkillOverwritten", result.skillName)
           : tf(lang, "toastSkillImported", result.skillName));
         onImportComplete();
-        // Update alreadyInstalled flag
         setScanResults((prev) =>
           prev.map((r) => ({
             ...r,
@@ -175,57 +173,63 @@ export function WatchDirPanel({ lang, onImportComplete }: WatchDirPanelProps) {
   const importableCount = allDiscovered.filter((s) => !s.alreadyInstalled).length;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       {/* Add directory form */}
-      <div className="space-y-2">
-        <Label className="text-sm font-medium">{t(lang, "addWatchDir")}</Label>
+      <div className="rounded-lg border bg-muted/30 p-3 space-y-2">
+        <div className="text-sm font-medium flex items-center gap-1.5">
+          <Plus size={14} />
+          {t(lang, "addWatchDir")}
+        </div>
         <div className="flex gap-2">
           <Input
             ref={pathInputRef}
             value={newPath}
             onChange={(e) => setNewPath(e.target.value)}
             placeholder={t(lang, "watchDirPathPlaceholder")}
-            className="flex-1"
+            className="flex-1 text-sm"
             onKeyDown={(e) => e.key === "Enter" && handleAddDir()}
           />
           <Input
             value={newLabel}
             onChange={(e) => setNewLabel(e.target.value)}
             placeholder={t(lang, "watchDirLabelPlaceholder")}
-            className="w-36"
+            className="w-32 text-sm"
             onKeyDown={(e) => e.key === "Enter" && handleAddDir()}
           />
-          <Button size="sm" onClick={handleAddDir} disabled={!newPath.trim()}>
-            <Plus size={14} />
+          <Button size="sm" onClick={handleAddDir} disabled={!newPath.trim()} className="shrink-0">
+            <Plus size={14} className="mr-1" />
+            {t(lang, "addWatchDir")}
           </Button>
         </div>
       </div>
 
-      <Separator />
-
       {/* Watch directories list */}
       {watchDirs.length === 0 ? (
-        <div className="text-sm text-muted-foreground text-center py-6">
-          <FolderSearch size={32} className="mx-auto mb-2 opacity-40" />
-          {t(lang, "noWatchDirs")}
+        <div className="text-sm text-muted-foreground text-center py-8">
+          <FolderSearch size={40} className="mx-auto mb-3 opacity-30" />
+          <div>{t(lang, "noWatchDirs")}</div>
         </div>
       ) : (
         <div className="space-y-2">
+          <div className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+            {lang === "zh" ? "已添加的目录" : "Added Directories"} ({watchDirs.length})
+          </div>
           {watchDirs.map((wd) => (
-            <div key={wd.path} className="flex items-center gap-2 rounded-lg border p-3 text-sm">
+            <div key={wd.path} className="flex items-center gap-3 rounded-lg border p-3 text-sm hover:bg-muted/30 transition-colors">
+              <FolderOpen size={16} className="text-muted-foreground shrink-0" />
               <div className="flex-1 min-w-0">
                 <div className="font-medium truncate">{wd.label}</div>
-                <div className="text-xs text-muted-foreground truncate">{wd.path}</div>
+                <div className="text-xs text-muted-foreground truncate font-mono">{wd.path}</div>
                 {wd.lastScanned && (
-                  <div className="text-xs text-muted-foreground mt-0.5">
+                  <div className="text-xs text-muted-foreground/70 mt-0.5">
                     {t(lang, "lastScanned")}: {new Date(wd.lastScanned).toLocaleString()}
                   </div>
                 )}
               </div>
-              <Button size="sm" variant="ghost" onClick={() => handleScanDir(wd.path)} disabled={scanning}>
+              <Button size="sm" variant="ghost" onClick={() => handleScanDir(wd.path)} disabled={scanning} className="shrink-0 h-8 w-8 p-0">
                 <RefreshCw size={14} className={scanning ? "animate-spin" : ""} />
               </Button>
-              <Button size="sm" variant="ghost" onClick={() => handleRemoveDir(wd.path, wd.label)}>
+              <Button size="sm" variant="ghost" onClick={() => handleRemoveDir(wd.path, wd.label)} className="shrink-0 h-8 w-8 p-0 text-muted-foreground hover:text-destructive">
                 <Trash2 size={14} />
               </Button>
             </div>
@@ -233,85 +237,91 @@ export function WatchDirPanel({ lang, onImportComplete }: WatchDirPanelProps) {
         </div>
       )}
 
-      <Separator />
-
       {/* Discovered skills */}
-      <div className="space-y-2">
-        <div className="flex items-center justify-between">
-          <Label className="text-sm font-medium">
-            {t(lang, "discoveredSkills")}
-            {allDiscovered.length > 0 && (
-              <span className="ml-2 text-muted-foreground font-normal">
-                {tf(lang, "discoveredCount", allDiscovered.length)}
-              </span>
-            )}
-          </Label>
-          <div className="flex items-center gap-3">
-            {importableCount > 0 && (
-              <Button size="sm" variant="outline" onClick={handleImportAll}>
-                <Download size={14} className="mr-1" />
-                {t(lang, "importAll")}
-              </Button>
-            )}
-            <div className="flex items-center gap-1.5">
-              <Checkbox
-                id="overwrite-wd"
-                checked={overwrite}
-                onCheckedChange={(v) => setOverwrite(v === true)}
-              />
-              <Label htmlFor="overwrite-wd" className="text-xs text-muted-foreground cursor-pointer">
-                {t(lang, "overwriteExisting")}
-              </Label>
-            </div>
-          </div>
-        </div>
-
-        {allDiscovered.length === 0 ? (
-          <div className="text-sm text-muted-foreground text-center py-4">
-            {t(lang, "noDiscoveredSkills")}
-          </div>
-        ) : (
-          <div className="space-y-1.5 max-h-[40vh] overflow-y-auto">
-            {scanResults.map((result) =>
-              result.skills.map((skill) => (
-                <div
-                  key={skill.sourceDir}
-                  className="flex items-center gap-2 rounded-lg border p-2.5 text-sm"
-                >
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="font-medium">{skill.name}</span>
-                      {skill.alreadyInstalled && (
-                        <Badge variant="secondary" className="text-xs">
-                          {t(lang, "alreadyInstalled")}
-                        </Badge>
-                      )}
-                    </div>
-                    {skill.description && (
-                      <div className="text-xs text-muted-foreground truncate mt-0.5">
-                        {skill.description}
-                      </div>
-                    )}
-                  </div>
-                  <Button
-                    size="sm"
-                    variant={skill.alreadyInstalled ? "outline" : "default"}
-                    onClick={() => handleImport(skill)}
-                    disabled={importingNames.has(skill.name)}
-                    className="shrink-0"
-                  >
-                    {importingNames.has(skill.name)
-                      ? t(lang, "importing")
-                      : skill.alreadyInstalled
-                        ? t(lang, "overwrite")
-                        : t(lang, "import")}
+      {watchDirs.length > 0 && (
+        <>
+          <Separator />
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                {t(lang, "discoveredSkills")}
+                {allDiscovered.length > 0 && (
+                  <span className="ml-1.5 font-normal">
+                    ({tf(lang, "discoveredCount", allDiscovered.length)})
+                  </span>
+                )}
+              </div>
+              <div className="flex items-center gap-3">
+                {importableCount > 0 && (
+                  <Button size="sm" variant="outline" onClick={handleImportAll} className="h-7 text-xs">
+                    <Download size={12} className="mr-1" />
+                    {t(lang, "importAll")} ({importableCount})
                   </Button>
-                </div>
-              ))
+                )}
+                <label className="flex items-center gap-1.5 cursor-pointer select-none">
+                  <Checkbox
+                    checked={overwrite}
+                    onCheckedChange={(v) => setOverwrite(v === true)}
+                  />
+                  <span className="text-xs text-muted-foreground">{t(lang, "overwriteExisting")}</span>
+                </label>
+              </div>
+            </div>
+
+            {scanning && allDiscovered.length === 0 ? (
+              <div className="text-sm text-muted-foreground text-center py-6">
+                <RefreshCw size={20} className="mx-auto mb-2 animate-spin opacity-40" />
+                {t(lang, "scanning")}
+              </div>
+            ) : allDiscovered.length === 0 ? (
+              <div className="text-sm text-muted-foreground text-center py-6">
+                {t(lang, "noDiscoveredSkills")}
+              </div>
+            ) : (
+              <div className="space-y-1.5">
+                {scanResults.map((result) =>
+                  result.skills.map((skill) => (
+                    <div
+                      key={skill.sourceDir}
+                      className={`flex items-center gap-3 rounded-lg border p-2.5 text-sm transition-colors ${
+                        skill.alreadyInstalled ? "bg-muted/20 opacity-75" : "hover:bg-muted/30"
+                      }`}
+                    >
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="font-medium">{skill.name}</span>
+                          {skill.alreadyInstalled && (
+                            <Badge variant="secondary" className="text-[10px] px-1.5 py-0 h-4">
+                              <Check size={10} className="mr-0.5" />
+                              {t(lang, "alreadyInstalled")}
+                            </Badge>
+                          )}
+                        </div>
+                        <div className="text-xs text-muted-foreground truncate mt-0.5">
+                          {getSkillDescription(lang, skill.name, skill.description)}
+                        </div>
+                      </div>
+                      <Button
+                        size="sm"
+                        variant={skill.alreadyInstalled ? "outline" : "default"}
+                        onClick={() => handleImport(skill)}
+                        disabled={importingNames.has(skill.name)}
+                        className="shrink-0 h-7 text-xs"
+                      >
+                        {importingNames.has(skill.name)
+                          ? t(lang, "importing")
+                          : skill.alreadyInstalled
+                            ? t(lang, "overwrite")
+                            : t(lang, "import")}
+                      </Button>
+                    </div>
+                  ))
+                )}
+              </div>
             )}
           </div>
-        )}
-      </div>
+        </>
+      )}
     </div>
   );
 }
