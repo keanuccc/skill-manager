@@ -34,6 +34,7 @@ import {
   Cpu,
   Settings2,
   GripVertical,
+  Download,
 } from "lucide-react";
 import { type SkillInfo, type CategoryItem, type CategoriesConfig, type Lang } from "@/lib/types";
 import { t, tf } from "@/lib/i18n";
@@ -41,6 +42,7 @@ import { CategorySection } from "@/components/category-section";
 import { SkillCardDraggable } from "@/components/skill-card-draggable";
 import { CategoryManagerDialog } from "@/components/category-manager-dialog";
 import { SkillContentDialog } from "@/components/skill-content-dialog";
+import { ImportSkillDialog } from "@/components/import-skill-dialog";
 
 interface SkillListTabProps {
   lang: Lang;
@@ -59,6 +61,7 @@ export function SkillListTab({ lang, onDataChange }: SkillListTabProps) {
   const [renameValue, setRenameValue] = useState("");
   const [contentDialogOpen, setContentDialogOpen] = useState(false);
   const [viewingSkill, setViewingSkill] = useState<SkillInfo | null>(null);
+  const [importDialogOpen, setImportDialogOpen] = useState(false);
 
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }));
 
@@ -256,10 +259,16 @@ export function SkillListTab({ lang, onDataChange }: SkillListTabProps) {
             <Cpu size={18} />
             {t(lang, "skills")}
           </h2>
-          <Button size="sm" variant="outline" onClick={() => setCategoryDialogOpen(true)}>
-            <Settings2 size={14} className="mr-1" />
-            {t(lang, "manageCategories")}
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button size="sm" variant="outline" onClick={() => setImportDialogOpen(true)}>
+              <Download size={14} className="mr-1" />
+              {t(lang, "importSkill")}
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => setCategoryDialogOpen(true)}>
+              <Settings2 size={14} className="mr-1" />
+              {t(lang, "manageCategories")}
+            </Button>
+          </div>
         </div>
 
         <Tabs defaultValue="all">
@@ -519,6 +528,14 @@ export function SkillListTab({ lang, onDataChange }: SkillListTabProps) {
         onOpenChange={setContentDialogOpen}
         skill={viewingSkill}
         lang={lang}
+      />
+
+      {/* Import Skill Dialog */}
+      <ImportSkillDialog
+        open={importDialogOpen}
+        onOpenChange={setImportDialogOpen}
+        lang={lang}
+        onImportComplete={() => { fetchData(); onDataChange?.(); }}
       />
     </div>
   );

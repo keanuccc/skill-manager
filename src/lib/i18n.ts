@@ -21,7 +21,13 @@ type StringKeys =
   | "skillsCopied" | "skillsSkipped"
   | "skillList" | "addToGlobal" | "removeFromGlobal"
   | "noGlobalSkills" | "globalSkillCount" | "globalSkillsActive" | "availableSkills"
-  | "clearSelection" | "batchInstall" | "sourceFetchError" | "refreshing" | "refreshData";
+  | "clearSelection" | "batchInstall" | "sourceFetchError" | "refreshing" | "refreshData"
+  | "importSkill" | "watchDirectories" | "fromFileOrUrl" | "addWatchDir" | "watchDirPath"
+  | "watchDirPathPlaceholder" | "watchDirLabel" | "watchDirLabelPlaceholder" | "noWatchDirs"
+  | "discoveredSkills" | "noDiscoveredSkills" | "alreadyInstalled" | "import"
+  | "overwrite" | "overwriteExisting" | "importFromUrl" | "importFromFile"
+  | "urlPlaceholder" | "skillName" | "skillNamePlaceholder" | "selectFile"
+  | "scanning" | "scan" | "removeWatchDir" | "importAll" | "lastScanned" | "never" | "importing";
 
 type FnKeys =
   | "willSaveSkills" | "skill" | "all" | "enabled" | "disabled"
@@ -31,7 +37,10 @@ type FnKeys =
   | "toastSchemeCreated" | "toastSchemeUpdated" | "toastSchemeDeleted"
   | "toastSchemeApplied" | "toastSchemeApplyFailed"
   | "toastMarkedGlobal" | "toastUnmarkedGlobal"
-  | "totalSkillsAcross" | "installedCount" | "updatedMinutesAgo";
+  | "totalSkillsAcross" | "installedCount" | "updatedMinutesAgo"
+  | "toastWatchDirAdded" | "toastWatchDirRemoved" | "toastSkillImported"
+  | "toastSkillOverwritten" | "toastSkillImportFailed" | "toastSkillAlreadyExists"
+  | "discoveredCount" | "importProgress";
 
 const strings: Record<Lang, Record<StringKeys, string>> = {
   en: {
@@ -104,6 +113,34 @@ const strings: Record<Lang, Record<StringKeys, string>> = {
     sourceFetchError: "Source fetch error",
     refreshing: "Refreshing...",
     refreshData: "Refresh",
+    importSkill: "Import Skill",
+    watchDirectories: "Watch Directories",
+    fromFileOrUrl: "From File / URL",
+    addWatchDir: "Add Directory",
+    watchDirPath: "Directory Path",
+    watchDirPathPlaceholder: "e.g. /path/to/project/.claude/skills",
+    watchDirLabel: "Label",
+    watchDirLabelPlaceholder: "e.g. My Project",
+    noWatchDirs: "No watch directories. Add a directory to discover importable skills.",
+    discoveredSkills: "Discovered Skills",
+    noDiscoveredSkills: "No skills found. Scan a directory to discover skills.",
+    alreadyInstalled: "Installed",
+    import: "Import",
+    overwrite: "Overwrite",
+    overwriteExisting: "Overwrite existing",
+    importFromUrl: "Import from URL",
+    importFromFile: "Import from File",
+    urlPlaceholder: "https://raw.githubusercontent.com/.../SKILL.md",
+    skillName: "Skill Name",
+    skillNamePlaceholder: "e.g. my-custom-skill",
+    selectFile: "Select File",
+    scanning: "Scanning...",
+    scan: "Scan",
+    removeWatchDir: "Remove",
+    importAll: "Import All",
+    lastScanned: "Last scanned",
+    never: "Never",
+    importing: "Importing...",
   },
   zh: {
     title: "Claude 技能管理器",
@@ -175,6 +212,34 @@ const strings: Record<Lang, Record<StringKeys, string>> = {
     sourceFetchError: "源获取失败",
     refreshing: "刷新中...",
     refreshData: "刷新",
+    importSkill: "导入技能",
+    watchDirectories: "监视目录",
+    fromFileOrUrl: "从文件或URL",
+    addWatchDir: "添加目录",
+    watchDirPath: "目录路径",
+    watchDirPathPlaceholder: "例如: D:\\projects\\my-project\\.claude\\skills",
+    watchDirLabel: "标签",
+    watchDirLabelPlaceholder: "例如: 我的项目",
+    noWatchDirs: "暂无监视目录。添加目录来发现可导入的技能。",
+    discoveredSkills: "发现的技能",
+    noDiscoveredSkills: "未发现技能。扫描目录以发现技能。",
+    alreadyInstalled: "已安装",
+    import: "导入",
+    overwrite: "覆盖",
+    overwriteExisting: "覆盖已有",
+    importFromUrl: "从URL导入",
+    importFromFile: "从文件导入",
+    urlPlaceholder: "https://raw.githubusercontent.com/.../SKILL.md",
+    skillName: "技能名称",
+    skillNamePlaceholder: "例如: my-custom-skill",
+    selectFile: "选择文件",
+    scanning: "扫描中...",
+    scan: "扫描",
+    removeWatchDir: "移除",
+    importAll: "全部导入",
+    lastScanned: "上次扫描",
+    never: "从未",
+    importing: "导入中...",
   },
 };
 
@@ -209,6 +274,14 @@ const fns: Record<Lang, Record<FnKeys, (...args: unknown[]) => string>> = {
     totalSkillsAcross: (total, sources) => `${total} skills across ${sources} source(s)`,
     installedCount: (count) => `${count} installed`,
     updatedMinutesAgo: (min) => `Updated ${min} min ago`,
+    toastWatchDirAdded: (label) => `Added watch directory "${label}"`,
+    toastWatchDirRemoved: (label) => `Removed watch directory "${label}"`,
+    toastSkillImported: (name) => `Imported skill "${name}"`,
+    toastSkillOverwritten: (name) => `Overwrote skill "${name}"`,
+    toastSkillImportFailed: (name, error) => `Failed to import "${name}": ${error}`,
+    toastSkillAlreadyExists: (name) => `Skill "${name}" already exists`,
+    discoveredCount: (count) => `${count} skill(s) found`,
+    importProgress: (done, total) => `Imported ${done}/${total}`,
   },
   zh: {
     willSaveSkills: (count) => `将保存 ${count} 个当前启用的技能`,
@@ -240,6 +313,14 @@ const fns: Record<Lang, Record<FnKeys, (...args: unknown[]) => string>> = {
     totalSkillsAcross: (total, sources) => `${sources} 个来源共 ${total} 个技能`,
     installedCount: (count) => `${count} 个已安装`,
     updatedMinutesAgo: (min) => `${min} 分钟前更新`,
+    toastWatchDirAdded: (label) => `已添加监视目录"${label}"`,
+    toastWatchDirRemoved: (label) => `已移除监视目录"${label}"`,
+    toastSkillImported: (name) => `已导入技能"${name}"`,
+    toastSkillOverwritten: (name) => `已覆盖技能"${name}"`,
+    toastSkillImportFailed: (name, error) => `导入"${name}"失败：${error}`,
+    toastSkillAlreadyExists: (name) => `技能"${name}"已存在`,
+    discoveredCount: (count) => `发现 ${count} 个技能`,
+    importProgress: (done, total) => `已导入 ${done}/${total}`,
   },
 };
 
@@ -249,4 +330,47 @@ export function t(lang: Lang, key: StringKeys): string {
 
 export function tf(lang: Lang, key: FnKeys, ...args: unknown[]): string {
   return fns[lang][key](...args);
+}
+
+const skillDescZh: Record<string, string> = {
+  "database-migration": "数据库迁移：跨 ORM 和平台执行迁移，支持零停机策略、数据转换和回滚",
+  "flow-builder": "流程构建器：带门控检查的实现工作流，用于编码、构建功能、执行迭代",
+  "frontend-design": "前端设计：创建高质量、生产级的前端界面和组件",
+  "github": "GitHub 操作：通过 gh CLI 管理 Issues、PR、CI 运行、代码审查和 API 查询",
+  "nextjs-app-router-patterns": "Next.js App Router 模式：Server Components、流式渲染、并行路由和高级数据获取",
+  "nodejs-backend-patterns": "Node.js 后端模式：使用 Express/Fastify 构建生产级后端服务，中间件模式和错误处理",
+  "vercel-react-best-practices": "React 和 Next.js 性能优化最佳实践，来自 Vercel 工程团队",
+  "test-driven-development": "测试驱动开发：实现功能或修复 Bug 前，先编写测试用例",
+  "claude-api": "Claude API：构建、调试和优化 Claude API / Anthropic SDK 应用",
+  "self-improving-agent": "自我改进代理：捕获学习、错误和修正，实现持续改进",
+  "twitter": "X (Twitter) 监控：追踪趋势、搜索推文、获取用户信息和分析热门话题",
+  "youtube": "YouTube 搜索：搜索视频、获取频道信息、抓取视频详情和字幕",
+  "lark-approval": "飞书审批 API：审批实例、审批任务管理",
+  "lark-attendance": "飞书考勤打卡：查询自己的考勤打卡记录",
+  "lark-base": "飞书多维表格：建表、字段管理、记录读写、视图配置、角色/表单/仪表盘管理",
+  "lark-calendar": "飞书日历：查看/搜索日程、创建/更新日程、管理参会人、查询忙闲和预定会议室",
+  "lark-contact": "飞书通讯录：查询组织架构、人员信息、搜索员工",
+  "lark-doc": "飞书云文档：创建和编辑飞书文档，上传下载图片和文件，搜索云空间文档",
+  "lark-drive": "飞书云空间：管理文件和文件夹，上传下载、权限管理、评论管理",
+  "lark-event": "飞书事件订阅：通过 WebSocket 实时监听飞书事件",
+  "lark-im": "飞书即时通讯：收发消息和管理群聊，搜索聊天记录，上传下载图片和文件",
+  "lark-mail": "飞书邮箱：草稿、撰写、发送、回复、转发、阅读和搜索邮件",
+  "lark-minutes": "飞书妙记：查询妙记列表、获取妙记信息、下载音视频、获取 AI 产物",
+  "lark-openapi-explorer": "飞书 OpenAPI 探索：从官方文档中挖掘原生 OpenAPI 接口",
+  "lark-shared": "飞书 CLI 共享基础：应用配置初始化、认证登录、身份切换、权限管理",
+  "lark-sheets": "飞书电子表格：创建表格、读写单元格、追加数据、查找内容、导出文件",
+  "lark-skill-maker": "飞书技能制作器：创建 lark-cli 的自定义 Skill",
+  "lark-slides": "飞书幻灯片：以 XML 格式读取和管理 PPT 页面",
+  "lark-task": "飞书任务：创建待办任务、查看和更新任务状态、拆分子任务、分配协作成员",
+  "lark-vc": "飞书视频会议：查询会议记录、获取会议纪要产物（总结、待办、逐字稿）",
+  "lark-whiteboard-cli": "飞书画板 CLI：使用 whiteboard-cli 绘制架构图、流程图、思维导图",
+  "lark-whiteboard": "飞书画板：查询和编辑画板，导出图片，用 PlantUML/Mermaid 更新内容",
+  "lark-wiki": "飞书知识库：管理知识空间、空间成员和文档节点",
+  "lark-workflow-meeting-summary": "会议纪要整理工作流：汇总指定时间范围内的会议纪要并生成结构化报告",
+  "lark-workflow-standup-report": "日程待办摘要：编排日历和任务，生成指定日期的日程与未完成任务摘要",
+};
+
+export function getSkillDescription(lang: Lang, skillName: string, originalDesc: string): string {
+  if (lang === "zh" && skillDescZh[skillName]) return skillDescZh[skillName];
+  return originalDesc;
 }

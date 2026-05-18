@@ -8,6 +8,7 @@ const SKILLS_DIR = path.join(CLAUDE_DIR, "skills");
 const PROFILES_DIR = path.join(CLAUDE_DIR, "skill-profiles");
 const PROJECT_SKILLS_DIR = path.join(CLAUDE_DIR, "project-skills");
 const CATEGORIES_FILE = path.join(PROFILES_DIR, "categories.json");
+const WATCH_DIRS_FILE = path.join(PROFILES_DIR, "watch-dirs.json");
 
 export interface SkillInfo {
   name: string;
@@ -45,6 +46,29 @@ export interface ProjectSkillScheme {
   updatedAt: string;
 }
 
+export interface WatchDir {
+  path: string;
+  label: string;
+  lastScanned: string;
+}
+
+export interface DiscoveredSkill {
+  name: string;
+  description: string;
+  sourceDir: string;
+  watchDirPath: string;
+  alreadyInstalled: boolean;
+  sizeBytes: number;
+  estimatedTokens: number;
+}
+
+export interface ImportResult {
+  skillName: string;
+  success: boolean;
+  overwritten: boolean;
+  error?: string;
+}
+
 function ensureProfilesDir() {
   if (!fs.existsSync(PROFILES_DIR)) {
     fs.mkdirSync(PROFILES_DIR, { recursive: true });
@@ -54,6 +78,13 @@ function ensureProfilesDir() {
 function ensureProjectSkillsDir() {
   if (!fs.existsSync(PROJECT_SKILLS_DIR)) {
     fs.mkdirSync(PROJECT_SKILLS_DIR, { recursive: true });
+  }
+}
+
+function ensureWatchDirsFile() {
+  ensureProfilesDir();
+  if (!fs.existsSync(WATCH_DIRS_FILE)) {
+    fs.writeFileSync(WATCH_DIRS_FILE, JSON.stringify({ dirs: [] }, null, 2), "utf-8");
   }
 }
 
@@ -210,6 +241,143 @@ export function reorderCategories(orderedIds: string[]): void {
   });
   config.categories.sort((a, b) => a.order - b.order);
   saveCategories(config);
+}
+
+// --- Watch Dirs ---
+
+export function getWatchDirs(): WatchDir[] {
+  ensureWatchDirsFile();
+  const data = JSON.parse(fs.readFileSync(WATCH_DIRS_FILE, "utf-8"));
+  return data.dirs || [];
+}
+
+export function addWatchDir(dirPath: string, label: string): WatchDir {
+  const resolved = path.resolve(dirPath);
+  if (!fs.existsSync(resolved) || !fs.statSync(resolved).isDirectory()) {
+    throw new Error(`Directory does not exist: ${resolved}`);
+  }
+  const dirs = getWatchDirs();
+  if (dirs.some((d) => d.path === resolved)) {
+    throw new Error("Directory already added");
+  }
+  const entry: WatchDir = { path: resolved, label: label || path.basename(resolved), lastScanned: "" };
+  dirs.push(entry);
+  ensureProfilesDir();
+  fs.writeFileSync(WATCH_DIRS_FILE, JSON.stringify({ dirs }, null, 2), "utf-8");
+  return entry;
+}
+
+export function removeWatchDir(dirPath: string): boolean {
+  const dirs = getWatchDirs();
+  const filtered = dirs.filter((d) => d.path !== dirPath);
+  if (filtered.length === dirs.length) return false;
+  ensureProfilesDir();
+  fs.writeFileSync(WATCH_DIRS_FILE, JSON.stringify({ dirs: filtered }, null, 2), "utf-8");
+  return true;
+}
+
+export function scanWatchDir(dirPath: string): DiscoveredSkill[] {
+  if (!fs.existsSync(dirPath) || !fs.statSync(dirPath).isDirectory()) {
+    throw new Error(`Directory does not exist: ${dirPath}`);
+  }
+  const installedNames = new Set(scanSkills().map((s) => s.name));
+  const entries = fs.readdirSync(dirPath);
+  const skills: DiscoveredSkill[] = [];
+
+  for (const entryName of entries) {
+    const fullPath = path.join(dirPath, entryName);
+    if (!fs.statSync(fullPath).isDirectory()) continue;
+
+    const skillFile = path.join(fullPath, "SKILL.md");
+    const readmeFile = path.join(fullPath, "README.md");
+    const fileToRead = fs.existsSync(skillFile) ? skillFile : fs.existsSync(readmeFile) ? readmeFile : null;
+    if (!fileToRead) continue;
+
+    const content = fs.readFileSync(fileToRead, "utf-8");
+    const description = extractDescription(content);
+    const stats = fs.statSync(fileToRead);
+    const name = entryName.replace(/\.disabled$/, "");
+
+    skills.push({
+      name,
+      description,
+      sourceDir: fullPath,
+      watchDirPath: dirPath,
+      alreadyInstalled: installedNames.has(name),
+      sizeBytes: stats.size,
+      estimatedTokens: Math.ceil(stats.size / 4),
+    });
+  }
+
+  // Update lastScanned
+  const dirs = getWatchDirs();
+  const dir = dirs.find((d) => d.path === dirPath);
+  if (dir) {
+    dir.lastScanned = new Date().toISOString();
+    ensureProfilesDir();
+    fs.writeFileSync(WATCH_DIRS_FILE, JSON.stringify({ dirs }, null, 2), "utf-8");
+  }
+
+  return skills;
+}
+
+export function scanAllWatchDirs(): { watchDir: WatchDir; skills: DiscoveredSkill[] }[] {
+  const dirs = getWatchDirs();
+  return dirs.map((wd) => {
+    try {
+      return { watchDir: wd, skills: scanWatchDir(wd.path) };
+    } catch {
+      return { watchDir: wd, skills: [] };
+    }
+  });
+}
+
+export function importSkillFromDir(sourceDir: string, skillName: string, overwrite: boolean): ImportResult {
+  if (!fs.existsSync(sourceDir)) {
+    return { skillName, success: false, overwritten: false, error: "Source directory does not exist" };
+  }
+  const destDir = path.join(SKILLS_DIR, skillName);
+  const disabledDir = destDir + ".disabled";
+  const exists = fs.existsSync(destDir) || fs.existsSync(disabledDir);
+
+  if (exists && !overwrite) {
+    return { skillName, success: false, overwritten: false, error: "already exists" };
+  }
+
+  if (exists) {
+    if (fs.existsSync(destDir)) fs.rmSync(destDir, { recursive: true, force: true });
+    if (fs.existsSync(disabledDir)) fs.rmSync(disabledDir, { recursive: true, force: true });
+  }
+
+  if (!fs.existsSync(SKILLS_DIR)) {
+    fs.mkdirSync(SKILLS_DIR, { recursive: true });
+  }
+  copyDirRecursive(sourceDir, destDir);
+
+  return { skillName, success: true, overwritten: exists };
+}
+
+export function importSkillFromContent(skillName: string, content: string, overwrite: boolean): ImportResult {
+  const safeName = sanitizeFileName(skillName);
+  if (!safeName) return { skillName, success: false, overwritten: false, error: "Invalid skill name" };
+
+  const destDir = path.join(SKILLS_DIR, safeName);
+  const disabledDir = destDir + ".disabled";
+  const exists = fs.existsSync(destDir) || fs.existsSync(disabledDir);
+
+  if (exists && !overwrite) {
+    return { skillName: safeName, success: false, overwritten: false, error: "already exists" };
+  }
+
+  if (exists) {
+    if (fs.existsSync(destDir)) fs.rmSync(destDir, { recursive: true, force: true });
+    if (fs.existsSync(disabledDir)) fs.rmSync(disabledDir, { recursive: true, force: true });
+  }
+
+  fs.mkdirSync(destDir, { recursive: true });
+  fs.writeFileSync(path.join(destDir, "SKILL.md"), content, "utf-8");
+
+  return { skillName: safeName, success: true, overwritten: exists };
 }
 
 // --- Skills ---

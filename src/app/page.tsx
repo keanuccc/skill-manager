@@ -14,10 +14,12 @@ import { GlobalSkillsTab } from "@/components/global-skills-tab";
 import { ProjectSkillsTab } from "@/components/project-skills-tab";
 
 export default function Home() {
-  const [lang, setLang] = useState<Lang>(() => {
-    if (typeof window === "undefined") return "en";
-    return (localStorage.getItem("lang") as Lang) || (navigator.language.startsWith("zh") ? "zh" : "en");
-  });
+  const [lang, setLang] = useState<Lang>("en");
+
+  useEffect(() => {
+    const saved = localStorage.getItem("lang") as Lang | null;
+    setLang(saved || (navigator.language.startsWith("zh") ? "zh" : "en"));
+  }, []);
   const [topTab, setTopTab] = useState("list");
   const [listStats, setListStats] = useState({ enabled: 0, total: 0, tokens: 0 });
   const [globalStats, setGlobalStats] = useState({ count: 0, tokens: 0 });

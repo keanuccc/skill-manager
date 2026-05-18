@@ -55,3 +55,26 @@ export interface MarketplaceSource {
   category?: string;
   skills: MarketplaceSkill[];
 }
+
+export interface WatchDir {
+  path: string;
+  label: string;
+  lastScanned: string;
+}
+
+export interface DiscoveredSkill {
+  name: string;
+  description: string;
+  sourceDir: string;
+  watchDirPath: string;
+  alreadyInstalled: boolean;
+  sizeBytes: number;
+  estimatedTokens: number;
+}
+
+export interface ImportResult {
+  skillName: string;
+  success: boolean;
+  overwritten: boolean;
+  error?: string;
+}

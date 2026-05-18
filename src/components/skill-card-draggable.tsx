@@ -7,7 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { type SkillInfo, type CategoryItem, type Lang } from "@/lib/types";
-import { t } from "@/lib/i18n";
+import { t, getSkillDescription } from "@/lib/i18n";
 
 interface SkillCardDraggableProps {
   skill: SkillInfo;
@@ -62,8 +62,10 @@ export function SkillCardDraggable({
               ~{skill.estimatedTokens.toLocaleString()} {t(lang, "tokens")}
             </span>
           </div>
-          {skill.description && (
-            <p className="text-xs text-muted-foreground mt-0.5 truncate">{skill.description}</p>
+          {(skill.description || lang === "zh") && (
+            <p className="text-xs text-muted-foreground mt-0.5 truncate">
+              {getSkillDescription(lang, skill.name, skill.description)}
+            </p>
           )}
         </div>
         <div className="flex items-center gap-2 ml-2 shrink-0">
