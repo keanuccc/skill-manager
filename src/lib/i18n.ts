@@ -20,7 +20,8 @@ type StringKeys =
   | "noSchemes" | "selectSkills" | "applyResultTitle"
   | "skillsCopied" | "skillsSkipped"
   | "skillList" | "addToGlobal" | "removeFromGlobal"
-  | "noGlobalSkills" | "globalSkillCount" | "globalSkillsActive" | "availableSkills";
+  | "noGlobalSkills" | "globalSkillCount" | "globalSkillsActive" | "availableSkills"
+  | "clearSelection" | "batchInstall" | "sourceFetchError" | "refreshing" | "refreshData";
 
 type FnKeys =
   | "willSaveSkills" | "skill" | "all" | "enabled" | "disabled"
@@ -29,7 +30,8 @@ type FnKeys =
   | "toastCategoryCreated" | "toastCategoryRenamed" | "toastCategoryDeleted"
   | "toastSchemeCreated" | "toastSchemeUpdated" | "toastSchemeDeleted"
   | "toastSchemeApplied" | "toastSchemeApplyFailed"
-  | "toastMarkedGlobal" | "toastUnmarkedGlobal";
+  | "toastMarkedGlobal" | "toastUnmarkedGlobal"
+  | "totalSkillsAcross" | "installedCount" | "updatedMinutesAgo";
 
 const strings: Record<Lang, Record<StringKeys, string>> = {
   en: {
@@ -97,6 +99,11 @@ const strings: Record<Lang, Record<StringKeys, string>> = {
     globalSkillCount: "global skills",
     globalSkillsActive: "Active Global Skills",
     availableSkills: "Available Skills",
+    clearSelection: "Clear",
+    batchInstall: "Install",
+    sourceFetchError: "Source fetch error",
+    refreshing: "Refreshing...",
+    refreshData: "Refresh",
   },
   zh: {
     title: "Claude 技能管理器",
@@ -163,6 +170,11 @@ const strings: Record<Lang, Record<StringKeys, string>> = {
     globalSkillCount: "个全局技能",
     globalSkillsActive: "已添加的全局技能",
     availableSkills: "可添加的技能",
+    clearSelection: "清空",
+    batchInstall: "安装",
+    sourceFetchError: "源获取失败",
+    refreshing: "刷新中...",
+    refreshData: "刷新",
   },
 };
 
@@ -194,6 +206,9 @@ const fns: Record<Lang, Record<FnKeys, (...args: unknown[]) => string>> = {
       `Failed to apply "${name}": ${error}`,
     toastMarkedGlobal: (name) => `Added "${name}" to global skills`,
     toastUnmarkedGlobal: (name) => `Removed "${name}" from global skills`,
+    totalSkillsAcross: (total, sources) => `${total} skills across ${sources} source(s)`,
+    installedCount: (count) => `${count} installed`,
+    updatedMinutesAgo: (min) => `Updated ${min} min ago`,
   },
   zh: {
     willSaveSkills: (count) => `将保存 ${count} 个当前启用的技能`,
@@ -222,6 +237,9 @@ const fns: Record<Lang, Record<FnKeys, (...args: unknown[]) => string>> = {
       `应用"${name}"失败：${error}`,
     toastMarkedGlobal: (name) => `已将"${name}"加入全局技能`,
     toastUnmarkedGlobal: (name) => `已将"${name}"移出全局技能`,
+    totalSkillsAcross: (total, sources) => `${sources} 个来源共 ${total} 个技能`,
+    installedCount: (count) => `${count} 个已安装`,
+    updatedMinutesAgo: (min) => `${min} 分钟前更新`,
   },
 };
 

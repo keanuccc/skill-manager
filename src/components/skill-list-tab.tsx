@@ -44,9 +44,10 @@ import { SkillContentDialog } from "@/components/skill-content-dialog";
 
 interface SkillListTabProps {
   lang: Lang;
+  onDataChange?: () => void;
 }
 
-export function SkillListTab({ lang }: SkillListTabProps) {
+export function SkillListTab({ lang, onDataChange }: SkillListTabProps) {
   const [skills, setSkills] = useState<SkillInfo[]>([]);
   const [categoriesConfig, setCategoriesConfig] = useState<CategoriesConfig>({ categories: [], assignments: {}, globalSkills: [] });
   const [loading, setLoading] = useState(true);
@@ -81,6 +82,10 @@ export function SkillListTab({ lang }: SkillListTabProps) {
   const disabledSkills = skills.filter((s) => !s.enabled);
   const sortedCategories = [...categoriesConfig.categories].sort((a, b) => a.order - b.order);
 
+  async function batchToggle(list: SkillInfo[], enabled: boolean) {
+    await Promise.all(list.map((s) => toggleSkill(s.name, enabled)));
+  }
+
   async function toggleSkill(name: string, enabled: boolean) {
     await fetch("/api/skills", {
       method: "PATCH",
@@ -89,6 +94,7 @@ export function SkillListTab({ lang }: SkillListTabProps) {
     });
     setSkills((prev) => prev.map((s) => (s.name === name ? { ...s, enabled } : s)));
     toast.success(enabled ? tf(lang, "toastEnabled", name) : tf(lang, "toastDisabled", name));
+    onDataChange?.();
   }
 
   async function toggleGlobal(name: string, isGlobal: boolean) {
@@ -99,6 +105,7 @@ export function SkillListTab({ lang }: SkillListTabProps) {
     });
     setSkills((prev) => prev.map((s) => (s.name === name ? { ...s, isGlobal } : s)));
     toast.success(isGlobal ? tf(lang, "toastMarkedGlobal", name) : tf(lang, "toastUnmarkedGlobal", name));
+    onDataChange?.();
   }
 
   async function assignSkillToCategory(skillName: string, categoryId: string) {
@@ -274,9 +281,7 @@ export function SkillListTab({ lang }: SkillListTabProps) {
                 variant="outline"
                 size="sm"
                 disabled={disabledSkills.length === 0}
-                onClick={async () => {
-                  for (const s of disabledSkills) await toggleSkill(s.name, true);
-                }}
+                onClick={() => batchToggle(disabledSkills, true)}
               >
                 <Power size={14} className="mr-1" />
                 {t(lang, "enableAll")}
@@ -285,9 +290,7 @@ export function SkillListTab({ lang }: SkillListTabProps) {
                 variant="outline"
                 size="sm"
                 disabled={enabledSkills.length === 0}
-                onClick={async () => {
-                  for (const s of enabledSkills) await toggleSkill(s.name, false);
-                }}
+                onClick={() => batchToggle(enabledSkills, false)}
               >
                 <PowerOff size={14} className="mr-1" />
                 {t(lang, "disableAll")}
@@ -323,9 +326,7 @@ export function SkillListTab({ lang }: SkillListTabProps) {
                           size="sm"
                           className="h-7 text-xs"
                           disabled={catDisabled.length === 0}
-                          onClick={async () => {
-                            for (const s of catDisabled) await toggleSkill(s.name, true);
-                          }}
+                          onClick={() => batchToggle(catDisabled, true)}
                         >
                           <Power size={12} className="mr-1" />
                           {t(lang, "enableAll")}
@@ -335,9 +336,7 @@ export function SkillListTab({ lang }: SkillListTabProps) {
                           size="sm"
                           className="h-7 text-xs"
                           disabled={catEnabled.length === 0}
-                          onClick={async () => {
-                            for (const s of catEnabled) await toggleSkill(s.name, false);
-                          }}
+                          onClick={() => batchToggle(catEnabled, false)}
                         >
                           <PowerOff size={12} className="mr-1" />
                           {t(lang, "disableAll")}
@@ -387,9 +386,7 @@ export function SkillListTab({ lang }: SkillListTabProps) {
                     variant="outline"
                     size="sm"
                     disabled={tabDisabled.length === 0}
-                    onClick={async () => {
-                      for (const s of tabDisabled) await toggleSkill(s.name, true);
-                    }}
+                    onClick={() => batchToggle(tabDisabled, true)}
                   >
                     <Power size={14} className="mr-1" />
                     {t(lang, "enableAll")}
@@ -398,9 +395,7 @@ export function SkillListTab({ lang }: SkillListTabProps) {
                     variant="outline"
                     size="sm"
                     disabled={tabEnabled.length === 0}
-                    onClick={async () => {
-                      for (const s of tabEnabled) await toggleSkill(s.name, false);
-                    }}
+                    onClick={() => batchToggle(tabEnabled, false)}
                   >
                     <PowerOff size={14} className="mr-1" />
                     {t(lang, "disableAll")}
@@ -442,9 +437,7 @@ export function SkillListTab({ lang }: SkillListTabProps) {
                     variant="outline"
                     size="sm"
                     disabled={catDisabled.length === 0}
-                    onClick={async () => {
-                      for (const s of catDisabled) await toggleSkill(s.name, true);
-                    }}
+                    onClick={() => batchToggle(catDisabled, true)}
                   >
                     <Power size={14} className="mr-1" />
                     {t(lang, "enableAll")}
@@ -453,9 +446,7 @@ export function SkillListTab({ lang }: SkillListTabProps) {
                     variant="outline"
                     size="sm"
                     disabled={catEnabled.length === 0}
-                    onClick={async () => {
-                      for (const s of catEnabled) await toggleSkill(s.name, false);
-                    }}
+                    onClick={() => batchToggle(catEnabled, false)}
                   >
                     <PowerOff size={14} className="mr-1" />
                     {t(lang, "disableAll")}

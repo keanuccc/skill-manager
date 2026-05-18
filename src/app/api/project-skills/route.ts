@@ -15,7 +15,12 @@ export async function POST(request: Request) {
   const scheme = await request.json();
   scheme.createdAt = new Date().toISOString();
   scheme.updatedAt = scheme.createdAt;
-  saveProjectScheme(scheme);
+  try {
+    saveProjectScheme(scheme);
+  } catch (e: unknown) {
+    const message = e instanceof Error ? e.message : "Unknown error";
+    return NextResponse.json({ error: message }, { status: 400 });
+  }
   return NextResponse.json({ success: true });
 }
 

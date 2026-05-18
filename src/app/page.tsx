@@ -132,15 +132,15 @@ export default function Home() {
           </TabsList>
 
           <TabsContent value="list">
-            <SkillListTab lang={lang} />
+            <SkillListTab lang={lang} onDataChange={fetchStats} />
           </TabsContent>
 
           <TabsContent value="global">
-            <GlobalSkillsTab lang={lang} />
+            <GlobalSkillsTab lang={lang} onDataChange={fetchStats} />
           </TabsContent>
 
           <TabsContent value="project">
-            <ProjectSkillsTab lang={lang} />
+            <ProjectSkillsTab lang={lang} onDataChange={fetchStats} />
           </TabsContent>
         </Tabs>
       </div>

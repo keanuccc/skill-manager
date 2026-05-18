@@ -133,7 +133,7 @@ export function CategoryManagerDialog({
     const { active, over } = event;
     if (!over || active.id === over.id) return;
 
-    const items = categories.sort((a, b) => a.order - b.order);
+    const items = [...categories].sort((a, b) => a.order - b.order);
     const oldIndex = items.findIndex((c) => c.id === active.id);
     const newIndex = items.findIndex((c) => c.id === over.id);
     if (oldIndex === -1 || newIndex === -1) return;

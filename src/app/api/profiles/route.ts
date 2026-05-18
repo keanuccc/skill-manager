@@ -8,7 +8,12 @@ export async function GET() {
 
 export async function POST(request: Request) {
   const profile = await request.json();
-  saveProfile(profile);
+  try {
+    saveProfile(profile);
+  } catch (e: unknown) {
+    const message = e instanceof Error ? e.message : "Unknown error";
+    return NextResponse.json({ error: message }, { status: 400 });
+  }
   return NextResponse.json({ success: true });
 }
 

@@ -276,19 +276,23 @@ export function getProfiles(): Profile[] {
 }
 
 export function getProfile(name: string): Profile | null {
-  const filePath = path.join(PROFILES_DIR, `${name}.json`);
+  const safeName = sanitizeFileName(name);
+  const filePath = path.join(PROFILES_DIR, `${safeName}.json`);
   if (!fs.existsSync(filePath)) return null;
   return JSON.parse(fs.readFileSync(filePath, "utf-8"));
 }
 
 export function saveProfile(profile: Profile): void {
   ensureProfilesDir();
-  const filePath = path.join(PROFILES_DIR, `${profile.name}.json`);
+  const safeName = sanitizeFileName(profile.name);
+  if (!safeName) throw new Error("Invalid profile name");
+  const filePath = path.join(PROFILES_DIR, `${safeName}.json`);
   fs.writeFileSync(filePath, JSON.stringify(profile, null, 2), "utf-8");
 }
 
 export function deleteProfile(name: string): boolean {
-  const filePath = path.join(PROFILES_DIR, `${name}.json`);
+  const safeName = sanitizeFileName(name);
+  const filePath = path.join(PROFILES_DIR, `${safeName}.json`);
   if (!fs.existsSync(filePath)) return false;
   fs.unlinkSync(filePath);
   return true;
@@ -357,19 +361,23 @@ export function getProjectSchemes(): ProjectSkillScheme[] {
 }
 
 export function getProjectScheme(name: string): ProjectSkillScheme | null {
-  const filePath = path.join(PROJECT_SKILLS_DIR, `${name}.json`);
+  const safeName = sanitizeFileName(name);
+  const filePath = path.join(PROJECT_SKILLS_DIR, `${safeName}.json`);
   if (!fs.existsSync(filePath)) return null;
   return JSON.parse(fs.readFileSync(filePath, "utf-8"));
 }
 
 export function saveProjectScheme(scheme: ProjectSkillScheme): void {
   ensureProjectSkillsDir();
-  const filePath = path.join(PROJECT_SKILLS_DIR, `${scheme.name}.json`);
+  const safeName = sanitizeFileName(scheme.name);
+  if (!safeName) throw new Error("Invalid scheme name");
+  const filePath = path.join(PROJECT_SKILLS_DIR, `${safeName}.json`);
   fs.writeFileSync(filePath, JSON.stringify(scheme, null, 2), "utf-8");
 }
 
 export function deleteProjectScheme(name: string): boolean {
-  const filePath = path.join(PROJECT_SKILLS_DIR, `${name}.json`);
+  const safeName = sanitizeFileName(name);
+  const filePath = path.join(PROJECT_SKILLS_DIR, `${safeName}.json`);
   if (!fs.existsSync(filePath)) return false;
   fs.unlinkSync(filePath);
   return true;
@@ -388,6 +396,10 @@ function copyDirRecursive(src: string, dest: string): void {
   }
 }
 
+function sanitizeFileName(name: string): string {
+  return name.replace(/[<>:"/\\|?*\x00-\x1f]/g, "").replace(/\.\./g, "");
+}
+
 export function applyProjectScheme(
   name: string,
   targetPath: string
@@ -396,12 +408,16 @@ export function applyProjectScheme(
   if (!scheme) throw new Error(`Scheme "${name}" not found`);
 
   const resolvedTarget = path.resolve(targetPath);
-  const skillsDir = path.join(resolvedTarget, ".claude", "skills");
+
+  if (!resolvedTarget.startsWith(os.homedir())) {
+    throw new Error(`Target directory must be within your home directory`);
+  }
 
   if (!fs.existsSync(resolvedTarget)) {
     throw new Error(`Target directory does not exist: ${resolvedTarget}`);
   }
 
+  const skillsDir = path.join(resolvedTarget, ".claude", "skills");
   fs.mkdirSync(skillsDir, { recursive: true });
 
   const copied: string[] = [];

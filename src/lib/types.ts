@@ -35,3 +35,23 @@ export interface ProjectSkillScheme {
 }
 
 export type Lang = "en" | "zh";
+
+export interface SkillhubCategory {
+  id: string;
+  name: string;
+  nameZh: string;
+  icon: string;
+}
+
+export interface MarketplaceSkill {
+  name: string;
+  description?: string;
+  url?: string;
+}
+
+export interface MarketplaceSource {
+  name: string;
+  url: string;
+  category?: string;
+  skills: MarketplaceSkill[];
+}

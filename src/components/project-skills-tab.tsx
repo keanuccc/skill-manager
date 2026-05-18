@@ -25,9 +25,10 @@ import { ApplySchemeDialog } from "@/components/apply-scheme-dialog";
 
 interface ProjectSkillsTabProps {
   lang: Lang;
+  onDataChange?: () => void;
 }
 
-export function ProjectSkillsTab({ lang }: ProjectSkillsTabProps) {
+export function ProjectSkillsTab({ lang, onDataChange }: ProjectSkillsTabProps) {
   const [schemes, setSchemes] = useState<ProjectSkillScheme[]>([]);
   const [globalSkills, setGlobalSkills] = useState<SkillInfo[]>([]);
   const [categories, setCategories] = useState<CategoryItem[]>([]);
@@ -78,6 +79,7 @@ export function ProjectSkillsTab({ lang }: ProjectSkillsTabProps) {
     setEditorOpen(false);
     setEditingScheme(null);
     await fetchData();
+    onDataChange?.();
   }
 
   async function handleDeleteScheme(name: string) {
@@ -88,6 +90,7 @@ export function ProjectSkillsTab({ lang }: ProjectSkillsTabProps) {
     });
     setSchemes((prev) => prev.filter((s) => s.name !== name));
     toast.success(tf(lang, "toastSchemeDeleted", name));
+    onDataChange?.();
   }
 
   async function handleApplyScheme(

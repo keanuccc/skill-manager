@@ -18,9 +18,10 @@ import { SkillContentDialog } from "@/components/skill-content-dialog";
 
 interface GlobalSkillsTabProps {
   lang: Lang;
+  onDataChange?: () => void;
 }
 
-export function GlobalSkillsTab({ lang }: GlobalSkillsTabProps) {
+export function GlobalSkillsTab({ lang, onDataChange }: GlobalSkillsTabProps) {
   const [skills, setSkills] = useState<SkillInfo[]>([]);
   const [loading, setLoading] = useState(true);
   const [contentDialogOpen, setContentDialogOpen] = useState(false);
@@ -45,6 +46,7 @@ export function GlobalSkillsTab({ lang }: GlobalSkillsTabProps) {
     });
     setSkills((prev) => prev.map((s) => (s.name === name ? { ...s, isGlobal } : s)));
     toast.success(isGlobal ? tf(lang, "toastMarkedGlobal", name) : tf(lang, "toastUnmarkedGlobal", name));
+    onDataChange?.();
   }
 
   function openSkillContent(skill: SkillInfo) {
@@ -53,6 +55,7 @@ export function GlobalSkillsTab({ lang }: GlobalSkillsTabProps) {
   }
 
   const globalSkills = skills.filter((s) => s.isGlobal);
+  const nonGlobalSkills = skills.filter((s) => !s.isGlobal);
   const totalTokens = globalSkills.reduce((sum, s) => sum + s.estimatedTokens, 0);
 
   if (loading) {
@@ -82,40 +85,80 @@ export function GlobalSkillsTab({ lang }: GlobalSkillsTabProps) {
       </div>
 
       {/* Global skills list */}
-      {globalSkills.length === 0 ? (
+      {globalSkills.length > 0 && (
+        <div>
+          <h3 className="text-sm font-semibold text-muted-foreground mb-2">{t(lang, "globalSkillsActive")}</h3>
+          <div className="grid gap-2">
+            {globalSkills.map((skill) => (
+              <Card key={skill.name}>
+                <CardContent className="py-3 px-4 flex items-center justify-between gap-2">
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2">
+                      <Globe size={14} className="text-primary shrink-0" />
+                      <span
+                        className="font-medium text-sm cursor-pointer hover:underline underline-offset-2"
+                        onClick={() => openSkillContent(skill)}
+                      >
+                        {skill.name}
+                      </span>
+                      <span className="text-xs text-muted-foreground">
+                        ~{skill.estimatedTokens.toLocaleString()} {t(lang, "tokens")}
+                      </span>
+                    </div>
+                    {skill.description && (
+                      <p className="text-xs text-muted-foreground mt-0.5 ml-6 truncate">{skill.description}</p>
+                    )}
+                  </div>
+                  <Switch
+                    checked={skill.isGlobal}
+                    onCheckedChange={(checked) => toggleGlobal(skill.name, checked)}
+                  />
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Available skills to add */}
+      {nonGlobalSkills.length > 0 && (
+        <div>
+          <h3 className="text-sm font-semibold text-muted-foreground mb-2">{t(lang, "availableSkills")}</h3>
+          <div className="grid gap-2">
+            {nonGlobalSkills.map((skill) => (
+              <Card key={skill.name} className="opacity-70">
+                <CardContent className="py-3 px-4 flex items-center justify-between gap-2">
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span
+                        className="font-medium text-sm cursor-pointer hover:underline underline-offset-2"
+                        onClick={() => openSkillContent(skill)}
+                      >
+                        {skill.name}
+                      </span>
+                      <span className="text-xs text-muted-foreground">
+                        ~{skill.estimatedTokens.toLocaleString()} {t(lang, "tokens")}
+                      </span>
+                    </div>
+                    {skill.description && (
+                      <p className="text-xs text-muted-foreground mt-0.5 truncate">{skill.description}</p>
+                    )}
+                  </div>
+                  <Switch
+                    checked={false}
+                    onCheckedChange={(checked) => toggleGlobal(skill.name, checked)}
+                  />
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {skills.length === 0 && (
         <div className="text-center py-12 text-muted-foreground text-sm">
           <Globe size={32} className="mx-auto mb-2 opacity-50" />
           {t(lang, "noGlobalSkills")}
-        </div>
-      ) : (
-        <div className="grid gap-2">
-          {globalSkills.map((skill) => (
-            <Card key={skill.name}>
-              <CardContent className="py-3 px-4 flex items-center justify-between gap-2">
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <Globe size={14} className="text-primary shrink-0" />
-                    <span
-                      className="font-medium text-sm cursor-pointer hover:underline underline-offset-2"
-                      onClick={() => openSkillContent(skill)}
-                    >
-                      {skill.name}
-                    </span>
-                    <span className="text-xs text-muted-foreground">
-                      ~{skill.estimatedTokens.toLocaleString()} {t(lang, "tokens")}
-                    </span>
-                  </div>
-                  {skill.description && (
-                    <p className="text-xs text-muted-foreground mt-0.5 ml-6 truncate">{skill.description}</p>
-                  )}
-                </div>
-                <Switch
-                  checked={skill.isGlobal}
-                  onCheckedChange={(checked) => toggleGlobal(skill.name, checked)}
-                />
-              </CardContent>
-            </Card>
-          ))}
         </div>
       )}
 

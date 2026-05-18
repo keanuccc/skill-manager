@@ -20,16 +20,16 @@ export async function POST(request: Request) {
 
 export async function PATCH(request: Request) {
   const body = await request.json();
+  if (body.action === "delete" && body.id) {
+    deleteCategory(body.id);
+    return NextResponse.json({ success: true });
+  }
   if (body.orderedIds) {
     reorderCategories(body.orderedIds);
     return NextResponse.json({ success: true });
   }
   if (body.id && body.name) {
     renameCategory(body.id, body.name);
-    return NextResponse.json({ success: true });
-  }
-  if (body.action === "delete" && body.id) {
-    deleteCategory(body.id);
     return NextResponse.json({ success: true });
   }
   return NextResponse.json({ success: false }, { status: 400 });
