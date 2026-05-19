@@ -25,31 +25,39 @@ export default function Home() {
   const [globalStats, setGlobalStats] = useState({ count: 0, tokens: 0 });
   const [projectStats, setProjectStats] = useState({ schemes: 0, totalSkills: 0 });
 
-  const fetchStats = useCallback(async () => {
-    if (topTab === "list" || topTab === "global") {
-      const res = await fetch("/api/skills");
-      const skills: SkillInfo[] = await res.json();
-      const enabled = skills.filter((s) => s.enabled);
-      const global = skills.filter((s) => s.isGlobal);
-      setListStats({
-        enabled: enabled.length,
-        total: skills.length,
-        tokens: enabled.reduce((sum, s) => sum + s.estimatedTokens, 0),
-      });
-      setGlobalStats({
-        count: global.length,
-        tokens: global.reduce((sum, s) => sum + s.estimatedTokens, 0),
-      });
-    } else {
-      const res = await fetch("/api/project-skills");
-      const schemes = await res.json();
-      const totalSkills = schemes.reduce((sum: number, s: { skills: string[] }) => sum + s.skills.length, 0);
-      setProjectStats({ schemes: schemes.length, totalSkills });
+  const fetchStats = useCallback(async (signal?: AbortSignal) => {
+    try {
+      if (topTab === "list" || topTab === "global") {
+        const res = await fetch("/api/skills", { signal });
+        if (!res.ok) return;
+        const skills: SkillInfo[] = await res.json();
+        const enabled = skills.filter((s) => s.enabled);
+        const global = skills.filter((s) => s.isGlobal);
+        setListStats({
+          enabled: enabled.length,
+          total: skills.length,
+          tokens: enabled.reduce((sum, s) => sum + s.estimatedTokens, 0),
+        });
+        setGlobalStats({
+          count: global.length,
+          tokens: global.reduce((sum, s) => sum + s.estimatedTokens, 0),
+        });
+      } else {
+        const res = await fetch("/api/project-skills", { signal });
+        if (!res.ok) return;
+        const schemes = await res.json();
+        const totalSkills = schemes.reduce((sum: number, s: { skills: string[] }) => sum + s.skills.length, 0);
+        setProjectStats({ schemes: schemes.length, totalSkills });
+      }
+    } catch {
+      // aborted or network error — ignore
     }
   }, [topTab]);
 
   useEffect(() => {
-    fetchStats();
+    const controller = new AbortController();
+    fetchStats(controller.signal);
+    return () => controller.abort();
   }, [fetchStats]);
 
   function toggleLang() {

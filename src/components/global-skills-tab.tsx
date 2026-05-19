@@ -28,10 +28,16 @@ export function GlobalSkillsTab({ lang, onDataChange }: GlobalSkillsTabProps) {
   const [viewingSkill, setViewingSkill] = useState<SkillInfo | null>(null);
 
   const fetchData = useCallback(async () => {
-    const res = await fetch("/api/skills");
-    const data: SkillInfo[] = await res.json();
-    setSkills(data);
-    setLoading(false);
+    try {
+      const res = await fetch("/api/skills");
+      if (!res.ok) throw new Error(await res.text());
+      const data: SkillInfo[] = await res.json();
+      setSkills(data);
+    } catch {
+      // ignore
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
   useEffect(() => {

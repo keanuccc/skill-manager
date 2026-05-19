@@ -22,23 +22,28 @@ interface SkillContentDialogProps {
 export function SkillContentDialog({ open, onOpenChange, skill, lang }: SkillContentDialogProps) {
   const [content, setContent] = useState("");
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     if (open && skill) {
       setLoading(true);
       setContent("");
+      setError("");
       fetch(`/api/skills?name=${encodeURIComponent(skill.name)}`)
-        .then((res) => res.json())
+        .then((res) => {
+          if (!res.ok) throw new Error("Failed to load skill content");
+          return res.json();
+        })
         .then((data) => {
           setContent(data.content || "");
           setLoading(false);
         })
         .catch(() => {
-          setContent("");
+          setError(lang === "zh" ? "加载失败" : "Failed to load content");
           setLoading(false);
         });
     }
-  }, [open, skill]);
+  }, [open, skill, lang]);
 
   if (!skill) return null;
 
@@ -65,6 +70,10 @@ export function SkillContentDialog({ open, onOpenChange, skill, lang }: SkillCon
             <div className="flex items-center justify-center py-10 text-muted-foreground">
               <Cpu className="animate-spin mr-2" size={16} />
               {lang === "zh" ? "加载中..." : "Loading..."}
+            </div>
+          ) : error ? (
+            <div className="flex items-center justify-center py-10 text-destructive text-sm">
+              {error}
             </div>
           ) : (
             <pre className="text-sm leading-relaxed whitespace-pre-wrap break-words font-mono bg-muted/50 rounded-lg p-4">

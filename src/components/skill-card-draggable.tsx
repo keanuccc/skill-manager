@@ -1,5 +1,6 @@
 "use client";
 
+import React from "react";
 import { useDraggable } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
 import { GripVertical, Globe } from "lucide-react";
@@ -20,7 +21,7 @@ interface SkillCardDraggableProps {
   showCategorySelect?: boolean;
 }
 
-export function SkillCardDraggable({
+export const SkillCardDraggable = React.memo(function SkillCardDraggable({
   skill,
   categories,
   lang,
@@ -104,4 +105,4 @@ export function SkillCardDraggable({
       </CardContent>
     </Card>
   );
-}
+});

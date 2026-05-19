@@ -105,6 +105,7 @@ function extractDescription(content: string): string {
     const { data } = matter(content);
     return data.description || data.name || "";
   } catch {
+    // gray-matter failed, try plain frontmatter regex
     const match = content.match(/^description:\s*["']?(.+?)["']?\s*$/m);
     return match ? match[1] : "";
   }
@@ -134,11 +135,19 @@ function parseSkillDir(dirName: string, dirPath: string, enabled: boolean, categ
 
 // --- Categories ---
 
+let categoriesCache: CategoriesConfig | null = null;
+
+function invalidateCategoriesCache() {
+  categoriesCache = null;
+}
+
 export function getCategories(): CategoriesConfig {
+  if (categoriesCache) return categoriesCache;
   ensureProfilesDir();
   if (fs.existsSync(CATEGORIES_FILE)) {
     const config = JSON.parse(fs.readFileSync(CATEGORIES_FILE, "utf-8"));
     if (!config.globalSkills) config.globalSkills = [];
+    categoriesCache = config;
     return config;
   }
 
@@ -173,6 +182,7 @@ export function getCategories(): CategoriesConfig {
 export function saveCategories(config: CategoriesConfig): void {
   ensureProfilesDir();
   fs.writeFileSync(CATEGORIES_FILE, JSON.stringify(config, null, 2), "utf-8");
+  categoriesCache = config;
 }
 
 export function createCategory(name: string): CategoryItem {
@@ -235,10 +245,11 @@ export function unmarkSkillGlobal(skillName: string): void {
 
 export function reorderCategories(orderedIds: string[]): void {
   const config = getCategories();
-  orderedIds.forEach((id, idx) => {
-    const cat = config.categories.find((c) => c.id === id);
+  const catMap = new Map(config.categories.map((c) => [c.id, c]));
+  for (let idx = 0; idx < orderedIds.length; idx++) {
+    const cat = catMap.get(orderedIds[idx]);
     if (cat) cat.order = idx;
-  });
+  }
   config.categories.sort((a, b) => a.order - b.order);
   saveCategories(config);
 }
@@ -327,22 +338,18 @@ export function scanAllWatchDirs(): { watchDir: WatchDir; skills: DiscoveredSkil
     try {
       return { watchDir: wd, skills: scanWatchDir(wd.path) };
     } catch {
+      // scan failed for this dir, skip it
       return { watchDir: wd, skills: [] };
     }
   });
 }
 
-export function importSkillFromDir(sourceDir: string, skillName: string, overwrite: boolean): ImportResult {
-  if (!fs.existsSync(sourceDir)) {
-    return { skillName, success: false, overwritten: false, error: "Source directory does not exist" };
-  }
+function prepareSkillDest(skillName: string, overwrite: boolean): { destDir: string; exists: boolean } | null {
   const destDir = path.join(SKILLS_DIR, skillName);
   const disabledDir = destDir + ".disabled";
   const exists = fs.existsSync(destDir) || fs.existsSync(disabledDir);
 
-  if (exists && !overwrite) {
-    return { skillName, success: false, overwritten: false, error: "already exists" };
-  }
+  if (exists && !overwrite) return null;
 
   if (exists) {
     if (fs.existsSync(destDir)) fs.rmSync(destDir, { recursive: true, force: true });
@@ -352,32 +359,33 @@ export function importSkillFromDir(sourceDir: string, skillName: string, overwri
   if (!fs.existsSync(SKILLS_DIR)) {
     fs.mkdirSync(SKILLS_DIR, { recursive: true });
   }
-  copyDirRecursive(sourceDir, destDir);
 
-  return { skillName, success: true, overwritten: exists };
+  return { destDir, exists };
+}
+
+export function importSkillFromDir(sourceDir: string, skillName: string, overwrite: boolean): ImportResult {
+  if (!fs.existsSync(sourceDir)) {
+    return { skillName, success: false, overwritten: false, error: "Source directory does not exist" };
+  }
+  const prepared = prepareSkillDest(skillName, overwrite);
+  if (!prepared) return { skillName, success: false, overwritten: false, error: "already exists" };
+
+  copyDirRecursive(sourceDir, prepared.destDir);
+
+  return { skillName, success: true, overwritten: prepared.exists };
 }
 
 export function importSkillFromContent(skillName: string, content: string, overwrite: boolean): ImportResult {
   const safeName = sanitizeFileName(skillName);
   if (!safeName) return { skillName, success: false, overwritten: false, error: "Invalid skill name" };
 
-  const destDir = path.join(SKILLS_DIR, safeName);
-  const disabledDir = destDir + ".disabled";
-  const exists = fs.existsSync(destDir) || fs.existsSync(disabledDir);
+  const prepared = prepareSkillDest(safeName, overwrite);
+  if (!prepared) return { skillName: safeName, success: false, overwritten: false, error: "already exists" };
 
-  if (exists && !overwrite) {
-    return { skillName: safeName, success: false, overwritten: false, error: "already exists" };
-  }
+  fs.mkdirSync(prepared.destDir, { recursive: true });
+  fs.writeFileSync(path.join(prepared.destDir, "SKILL.md"), content, "utf-8");
 
-  if (exists) {
-    if (fs.existsSync(destDir)) fs.rmSync(destDir, { recursive: true, force: true });
-    if (fs.existsSync(disabledDir)) fs.rmSync(disabledDir, { recursive: true, force: true });
-  }
-
-  fs.mkdirSync(destDir, { recursive: true });
-  fs.writeFileSync(path.join(destDir, "SKILL.md"), content, "utf-8");
-
-  return { skillName: safeName, success: true, overwritten: exists };
+  return { skillName: safeName, success: true, overwritten: prepared.exists };
 }
 
 // --- Skills ---
@@ -515,6 +523,13 @@ export function disableSkill(skillName: string): boolean {
   return false;
 }
 
+export function batchToggleSkills(names: string[], enabled: boolean): { name: string; success: boolean }[] {
+  return names.map((name) => {
+    const ok = enabled ? enableSkill(name) : disableSkill(name);
+    return { name, success: ok };
+  });
+}
+
 // --- Project Skill Schemes ---
 
 export function getProjectSchemes(): ProjectSkillScheme[] {
@@ -577,7 +592,8 @@ export function applyProjectScheme(
 
   const resolvedTarget = path.resolve(targetPath);
 
-  if (!resolvedTarget.startsWith(os.homedir())) {
+  const homeWithSep = os.homedir() + path.sep;
+  if (resolvedTarget !== os.homedir() && !resolvedTarget.startsWith(homeWithSep)) {
     throw new Error(`Target directory must be within your home directory`);
   }
 

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { scanSkills, enableSkill, disableSkill, markSkillGlobal, unmarkSkillGlobal, getSkillContent } from "@/lib/skill-manager";
+import { scanSkills, enableSkill, disableSkill, batchToggleSkills, markSkillGlobal, unmarkSkillGlobal, getSkillContent } from "@/lib/skill-manager";
 
 export async function GET(request: NextRequest) {
   const name = request.nextUrl.searchParams.get("name");
@@ -14,6 +14,7 @@ export async function GET(request: NextRequest) {
 
 export async function PATCH(request: Request) {
   const body = await request.json();
+
   if (body.action === "markGlobal") {
     markSkillGlobal(body.name);
     return NextResponse.json({ success: true, name: body.name, isGlobal: true });
@@ -21,6 +22,10 @@ export async function PATCH(request: Request) {
   if (body.action === "unmarkGlobal") {
     unmarkSkillGlobal(body.name);
     return NextResponse.json({ success: true, name: body.name, isGlobal: false });
+  }
+  if (body.names && Array.isArray(body.names)) {
+    const results = batchToggleSkills(body.names, body.enabled);
+    return NextResponse.json({ results });
   }
   const { name, enabled } = body;
   const ok = enabled ? enableSkill(name) : disableSkill(name);

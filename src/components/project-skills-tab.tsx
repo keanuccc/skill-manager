@@ -39,20 +39,26 @@ export function ProjectSkillsTab({ lang, onDataChange }: ProjectSkillsTabProps) 
   const [applyingScheme, setApplyingScheme] = useState<ProjectSkillScheme | null>(null);
 
   const fetchData = useCallback(async () => {
-    const [schemesRes, skillsRes, categoriesRes] = await Promise.all([
-      fetch("/api/project-skills"),
-      fetch("/api/skills"),
-      fetch("/api/categories"),
-    ]);
-    const schemesData = await schemesRes.json();
-    const skillsData = await skillsRes.json();
-    const categoriesData = await categoriesRes.json();
-    setSchemes(schemesData);
-    setGlobalSkills(skillsData);
-    setCategories(
-      [...categoriesData.categories].sort((a: CategoryItem, b: CategoryItem) => a.order - b.order)
-    );
-    setLoading(false);
+    try {
+      const [schemesRes, skillsRes, categoriesRes] = await Promise.all([
+        fetch("/api/project-skills"),
+        fetch("/api/skills"),
+        fetch("/api/categories"),
+      ]);
+      if (!schemesRes.ok || !skillsRes.ok || !categoriesRes.ok) throw new Error("Failed to fetch data");
+      const schemesData = await schemesRes.json();
+      const skillsData = await skillsRes.json();
+      const categoriesData = await categoriesRes.json();
+      setSchemes(schemesData);
+      setGlobalSkills(skillsData);
+      setCategories(
+        [...categoriesData.categories].sort((a: CategoryItem, b: CategoryItem) => a.order - b.order)
+      );
+    } catch {
+      // ignore
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
   useEffect(() => {

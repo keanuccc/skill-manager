@@ -32,8 +32,13 @@ export function WatchDirPanel({ lang, onImportComplete }: WatchDirPanelProps) {
   const pathInputRef = useRef<HTMLInputElement>(null);
 
   const fetchWatchDirs = useCallback(async () => {
-    const res = await fetch("/api/watch-dirs");
-    setWatchDirs(await res.json());
+    try {
+      const res = await fetch("/api/watch-dirs");
+      if (!res.ok) return;
+      setWatchDirs(await res.json());
+    } catch {
+      // ignore
+    }
   }, []);
 
   const scanAll = useCallback(async () => {

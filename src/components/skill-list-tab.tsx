@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import {
   DndContext,
   DragOverlay,
@@ -66,15 +66,21 @@ export function SkillListTab({ lang, onDataChange }: SkillListTabProps) {
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }));
 
   const fetchData = useCallback(async () => {
-    const [skillsRes, categoriesRes] = await Promise.all([
-      fetch("/api/skills"),
-      fetch("/api/categories"),
-    ]);
-    const skillsData = await skillsRes.json();
-    const categoriesData = await categoriesRes.json();
-    setSkills(skillsData);
-    setCategoriesConfig(categoriesData);
-    setLoading(false);
+    try {
+      const [skillsRes, categoriesRes] = await Promise.all([
+        fetch("/api/skills"),
+        fetch("/api/categories"),
+      ]);
+      if (!skillsRes.ok || !categoriesRes.ok) throw new Error("Failed to fetch data");
+      const skillsData = await skillsRes.json();
+      const categoriesData = await categoriesRes.json();
+      setSkills(skillsData);
+      setCategoriesConfig(categoriesData);
+    } catch {
+      // ignore
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
   useEffect(() => {
@@ -85,8 +91,33 @@ export function SkillListTab({ lang, onDataChange }: SkillListTabProps) {
   const disabledSkills = skills.filter((s) => !s.enabled);
   const sortedCategories = [...categoriesConfig.categories].sort((a, b) => a.order - b.order);
 
+  const skillsByCategory = useMemo(() => {
+    const map = new Map<string, SkillInfo[]>();
+    for (const s of skills) {
+      const list = map.get(s.categoryId) || [];
+      list.push(s);
+      map.set(s.categoryId, list);
+    }
+    return map;
+  }, [skills]);
+
   async function batchToggle(list: SkillInfo[], enabled: boolean) {
-    await Promise.all(list.map((s) => toggleSkill(s.name, enabled)));
+    const names = list.map((s) => s.name);
+    try {
+      const res = await fetch("/api/skills", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ names, enabled }),
+      });
+      if (!res.ok) throw new Error("Batch toggle failed");
+    } catch {
+      // fallback to individual toggles
+      await Promise.all(list.map((s) => toggleSkill(s.name, enabled)));
+      return;
+    }
+    setSkills((prev) => prev.map((s) => (names.includes(s.name) ? { ...s, enabled } : s)));
+    toast.success(enabled ? t(lang, "enableAll") : t(lang, "disableAll"));
+    onDataChange?.();
   }
 
   async function toggleSkill(name: string, enabled: boolean) {
@@ -231,7 +262,7 @@ export function SkillListTab({ lang, onDataChange }: SkillListTabProps) {
   }
 
   function skillsInCategory(catId: string) {
-    return skills.filter((s) => s.categoryId === catId);
+    return skillsByCategory.get(catId) || [];
   }
 
   function openSkillContent(skill: SkillInfo) {
