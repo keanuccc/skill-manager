@@ -21,7 +21,57 @@ Claude Code 的 Skills 系统让用户可以通过 `/skill-name` 快速调用预
 | 新项目初始化技能 | 手动复制文件夹 | 项目方案一键部署到目标目录 |
 | 全局技能管理 | 无此概念 | 标记全局技能，跨项目可用 |
 
-**简单来说：把 `~/.claude/skills/` 目录下的手工操作，变成了友好的图形界面。**
+**简单来说：把 `~/.claude/skills/` 等目录下的手工操作，变成了友好的图形界面。而且每个skill都有中文解释**
+
+
+
+## 演示
+
+![技能列表](docs/images/屏幕截图%202026-05-19%20191549.png)
+
+这是技能管理器的项目列表，点击导入技能
+
+
+
+
+
+![导入技能-监视目录](docs/images/屏幕截图%202026-05-19%20192454.png)
+
+![导入技能-扫描结果](docs/images/屏幕截图%202026-05-19%20192728.png)
+
+![导入技能-文件URL](docs/images/屏幕截图%202026-05-19%20192746.png)
+
+可以将任意一个存放skill的目录添加上去，会自动扫描发现技能，然后点击添加即可添加技能，也可以添加不在你本地电脑的skill，上传文件或者链接添加
+
+
+
+![全局技能](docs/images/屏幕截图%202026-05-19%20192937.png)
+
+
+
+这是全局技能页面，可以选择将哪个技能设置为全局技能
+
+
+
+
+
+![项目技能方案](docs/images/屏幕截图%202026-05-19%20193056.png)
+
+这是项目技能页面，可以创建不同的技能方案，并且应用于不同的项目，点击创建方案
+
+![创建方案](docs/images/屏幕截图%202026-05-19%20193210.png)
+
+方案创建完之后，点击应用到项目，通过添加项目路径，即可自动应用到对应的项目
+
+![应用方案到项目](docs/images/屏幕截图%202026-05-19%20193326.png)
+
+
+
+**注：本技能管理器目前只适用于windows系统**
+
+
+
+
 
 ## 功能特性
 
@@ -59,6 +109,20 @@ Claude Code 的 Skills 系统让用户可以通过 `/skill-name` 快速调用预
 - 追踪方案应用历史
 - 新项目初始化技能的最佳实践
 
+### 技能导入
+
+- **监视目录**：添加本地目录，自动扫描发现可导入的技能
+- **从文件导入**：选择本地 SKILL.md 文件直接导入
+- **从 URL 导入**：输入远程 SKILL.md 的 URL，自动下载导入
+- 支持批量导入、覆盖已有技能
+- 导入进度实时显示
+
+### 技能市场
+
+- 浏览社区技能列表，按分类筛选
+- 一键批量安装所需技能
+- 显示已安装状态，避免重复安装
+
 ### 国际化
 
 - 完整的中英文界面支持
@@ -82,12 +146,16 @@ Claude Code 的 Skills 系统让用户可以通过 `/skill-name` 快速调用预
 ### 安装
 
 ```bash
-git clone https://github.com/your-username/skill-manager.git
+git clone https://github.com/keanuccc/skill-manager.git
 cd skill-manager
 npm install
 ```
 
-### 开发模式
+### 快捷启动（Windows）
+
+双击项目根目录下的 `start.bat`，自动启动开发服务器并打开浏览器。
+
+### 手动启动
 
 ```bash
 npm run dev
@@ -95,12 +163,7 @@ npm run dev
 
 打开 http://localhost:3000 即可使用。
 
-### 生产构建
-
-```bash
-npm run build
-npm run start
-```
+> **注意**：本项目依赖本地文件系统（读写 `~/.claude/` 目录），不支持部署到远程服务器（如 Vercel）。请始终在本地运行。
 
 ## 项目结构
 
@@ -108,12 +171,13 @@ npm run start
 src/
 ├── app/
 │   ├── api/                    # 后端 API 路由
-│   │   ├── skills/             # 技能增删改查、启用/禁用
+│   │   ├── skills/             # 技能增删改查、启用/禁用、导入
 │   │   ├── categories/         # 分类管理
 │   │   ├── profiles/           # 配置方案管理
-│   │   └── project-skills/     # 项目技能方案
+│   │   ├── project-skills/     # 项目技能方案
+│   │   └── watch-dirs/         # 监视目录管理、扫描、导入
 │   ├── layout.tsx
-│   └── page.tsx                # 主页面（三 Tab 布局）
+│   └── page.tsx                # 主页面（多 Tab 布局）
 ├── components/
 │   ├── ui/                     # shadcn/ui 基础组件
 │   ├── skill-list-tab.tsx      # 技能列表 Tab
@@ -124,7 +188,12 @@ src/
 │   ├── skill-content-dialog.tsx
 │   ├── skill-card-draggable.tsx
 │   ├── scheme-editor-dialog.tsx
-│   └── apply-scheme-dialog.tsx
+│   ├── apply-scheme-dialog.tsx
+│   ├── import-skill-dialog.tsx # 技能导入对话框
+│   ├── watch-dir-panel.tsx     # 监视目录面板
+│   ├── file-url-import-panel.tsx # 文件/URL 导入面板
+│   ├── marketplace-*.tsx       # 技能市场相关组件
+│   └── skill-selector.tsx      # 技能选择器
 └── lib/
     ├── skill-manager.ts        # 核心业务逻辑
     ├── types.ts                # 类型定义
@@ -138,6 +207,7 @@ src/
 |------|------|------|
 | GET | `/api/skills` | 获取所有技能列表 |
 | PATCH | `/api/skills` | 启用/禁用技能或设置全局状态 |
+| POST | `/api/skills/import` | 从文件内容导入技能 |
 | GET | `/api/categories` | 获取分类配置 |
 | POST | `/api/categories` | 创建新分类 |
 | PATCH | `/api/categories` | 重命名/排序/删除分类 |
@@ -150,6 +220,11 @@ src/
 | PUT | `/api/project-skills` | 应用方案到项目目录 |
 | PATCH | `/api/project-skills` | 更新项目方案 |
 | DELETE | `/api/project-skills` | 删除项目方案 |
+| GET | `/api/watch-dirs` | 获取监视目录列表 |
+| POST | `/api/watch-dirs` | 添加监视目录 |
+| DELETE | `/api/watch-dirs` | 删除监视目录 |
+| POST | `/api/watch-dirs/scan` | 扫描监视目录发现技能 |
+| POST | `/api/watch-dirs/import` | 从监视目录批量导入技能 |
 
 ## 数据存储
 
