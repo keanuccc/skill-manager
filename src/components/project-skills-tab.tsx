@@ -22,6 +22,7 @@ import { type SkillInfo, type CategoryItem, type ProjectSkillScheme, type Lang }
 import { t, tf } from "@/lib/i18n";
 import { SchemeEditorDialog } from "@/components/scheme-editor-dialog";
 import { ApplySchemeDialog } from "@/components/apply-scheme-dialog";
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface ProjectSkillsTabProps {
   lang: Lang;
@@ -55,7 +56,7 @@ export function ProjectSkillsTab({ lang, onDataChange }: ProjectSkillsTabProps) 
         [...categoriesData.categories].sort((a: CategoryItem, b: CategoryItem) => a.order - b.order)
       );
     } catch {
-      // ignore
+      toast.error(t(lang, "loadFailed"));
     } finally {
       setLoading(false);
     }
@@ -137,11 +138,14 @@ export function ProjectSkillsTab({ lang, onDataChange }: ProjectSkillsTabProps) 
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-20">
-        <div className="text-muted-foreground flex items-center gap-2">
-          <Layers className="animate-spin" size={20} />
-          {lang === "zh" ? "加载方案中..." : "Loading schemes..."}
-        </div>
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+        {[...Array(3)].map((_, i) => (
+          <div key={i} className="rounded-lg border p-4 space-y-2">
+            <Skeleton className="h-4 w-20" />
+            <Skeleton className="h-3 w-32" />
+            <Skeleton className="h-3 w-16" />
+          </div>
+        ))}
       </div>
     );
   }
@@ -178,10 +182,10 @@ export function ProjectSkillsTab({ lang, onDataChange }: ProjectSkillsTabProps) 
                 <FolderInput size={12} className="mr-1" />
                 {t(lang, "applyToProject")}
               </Button>
-              <Button size="sm" variant="ghost" onClick={() => openEditor(scheme)}>
+              <Button size="sm" variant="ghost" onClick={() => openEditor(scheme)} aria-label={lang === "zh" ? "编辑" : "Edit"}>
                 <Pencil size={12} />
               </Button>
-              <Button size="sm" variant="ghost" onClick={() => handleDeleteScheme(scheme.name)}>
+              <Button size="sm" variant="ghost" onClick={() => handleDeleteScheme(scheme.name)} aria-label={lang === "zh" ? "删除" : "Delete"}>
                 <Trash2 size={12} />
               </Button>
             </CardContent>

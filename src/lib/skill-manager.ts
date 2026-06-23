@@ -223,6 +223,7 @@ export function deleteCategory(id: string): void {
 }
 
 export function assignSkillToCategory(skillName: string, categoryId: string): void {
+  skillName = sanitizeFileName(skillName);
   const config = getCategories();
   if (!config.categories.some((c) => c.id === categoryId)) return;
   config.assignments[skillName] = categoryId;
@@ -230,6 +231,7 @@ export function assignSkillToCategory(skillName: string, categoryId: string): vo
 }
 
 export function markSkillGlobal(skillName: string): void {
+  skillName = sanitizeFileName(skillName);
   const config = getCategories();
   if (!config.globalSkills.includes(skillName)) {
     config.globalSkills.push(skillName);
@@ -238,6 +240,7 @@ export function markSkillGlobal(skillName: string): void {
 }
 
 export function unmarkSkillGlobal(skillName: string): void {
+  skillName = sanitizeFileName(skillName);
   const config = getCategories();
   config.globalSkills = config.globalSkills.filter((s) => s !== skillName);
   saveCategories(config);
@@ -419,6 +422,7 @@ export function scanSkills(): SkillInfo[] {
 // --- Skill Content ---
 
 export function getSkillContent(skillName: string): { content: string; fileName: string } | null {
+  skillName = sanitizeFileName(skillName);
   const normalDir = path.join(SKILLS_DIR, skillName);
   const disabledDir = normalDir + ".disabled";
   const dirPath = fs.existsSync(normalDir) ? normalDir : fs.existsSync(disabledDir) ? disabledDir : null;
@@ -439,13 +443,19 @@ export function getSkillContent(skillName: string): { content: string; fileName:
 
 export function getProfiles(): Profile[] {
   ensureProfilesDir();
-  const files = fs.readdirSync(PROFILES_DIR).filter((f) => f.endsWith(".json") && f !== "categories.json");
+  const files = fs.readdirSync(PROFILES_DIR).filter((f) => f.endsWith(".json") && f !== "categories.json" && f !== "watch-dirs.json");
   const profiles: Profile[] = [];
 
   for (const file of files) {
-    const content = fs.readFileSync(path.join(PROFILES_DIR, file), "utf-8");
-    const profile: Profile = JSON.parse(content);
-    profiles.push(profile);
+    try {
+      const content = fs.readFileSync(path.join(PROFILES_DIR, file), "utf-8");
+      const parsed = JSON.parse(content);
+      if (parsed.name && Array.isArray(parsed.skills)) {
+        profiles.push(parsed as Profile);
+      }
+    } catch {
+      // skip invalid files
+    }
   }
 
   return profiles.sort((a, b) => a.name.localeCompare(b.name));
@@ -504,6 +514,7 @@ export function applyProfile(profileName: string): { enabled: string[]; disabled
 }
 
 export function enableSkill(skillName: string): boolean {
+  skillName = sanitizeFileName(skillName);
   const skillDir = path.join(SKILLS_DIR, skillName);
   const disabledDir = skillDir + ".disabled";
   if (fs.existsSync(disabledDir) && !fs.existsSync(skillDir)) {
@@ -514,6 +525,7 @@ export function enableSkill(skillName: string): boolean {
 }
 
 export function disableSkill(skillName: string): boolean {
+  skillName = sanitizeFileName(skillName);
   const skillDir = path.join(SKILLS_DIR, skillName);
   const disabledDir = skillDir + ".disabled";
   if (fs.existsSync(skillDir) && !fs.existsSync(disabledDir)) {
@@ -528,6 +540,21 @@ export function batchToggleSkills(names: string[], enabled: boolean): { name: st
     const ok = enabled ? enableSkill(name) : disableSkill(name);
     return { name, success: ok };
   });
+}
+
+export function deleteSkill(skillName: string): boolean {
+  skillName = sanitizeFileName(skillName);
+  const skillDir = path.join(SKILLS_DIR, skillName);
+  const disabledDir = skillDir + ".disabled";
+  const dirPath = fs.existsSync(skillDir) ? skillDir : fs.existsSync(disabledDir) ? disabledDir : null;
+  if (!dirPath) return false;
+  fs.rmSync(dirPath, { recursive: true, force: true });
+  // Clean up category assignment
+  const config = getCategories();
+  delete config.assignments[skillName];
+  config.globalSkills = config.globalSkills.filter((s) => s !== skillName);
+  saveCategories(config);
+  return true;
 }
 
 // --- Project Skill Schemes ---

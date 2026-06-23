@@ -27,7 +27,9 @@ type StringKeys =
   | "discoveredSkills" | "noDiscoveredSkills" | "alreadyInstalled" | "import"
   | "overwrite" | "overwriteExisting" | "importFromUrl" | "importFromFile"
   | "urlPlaceholder" | "skillName" | "skillNamePlaceholder" | "selectFile"
-  | "scanning" | "scan" | "removeWatchDir" | "importAll" | "lastScanned" | "never" | "importing";
+  | "scanning" | "scan" | "removeWatchDir" | "importAll" | "lastScanned" | "never" | "importing"
+  | "loadFailed" | "toggleTheme" | "confirmDelete" | "cancel"
+  | "deleteSkill" | "errorBoundary" | "reloadPage" | "searchSkills";
 
 type FnKeys =
   | "willSaveSkills" | "skill" | "all" | "enabled" | "disabled"
@@ -40,7 +42,8 @@ type FnKeys =
   | "totalSkillsAcross" | "installedCount" | "updatedMinutesAgo"
   | "toastWatchDirAdded" | "toastWatchDirRemoved" | "toastSkillImported"
   | "toastSkillOverwritten" | "toastSkillImportFailed" | "toastSkillAlreadyExists"
-  | "discoveredCount" | "importProgress";
+  | "discoveredCount" | "importProgress"
+  | "confirmDeleteDesc";
 
 const strings: Record<Lang, Record<StringKeys, string>> = {
   en: {
@@ -141,6 +144,14 @@ const strings: Record<Lang, Record<StringKeys, string>> = {
     lastScanned: "Last scanned",
     never: "Never",
     importing: "Importing...",
+    loadFailed: "Failed to load data",
+    toggleTheme: "Toggle theme",
+    confirmDelete: "Confirm Delete",
+    cancel: "Cancel",
+    deleteSkill: "Delete Skill",
+    errorBoundary: "Something went wrong",
+    reloadPage: "Reload page",
+    searchSkills: "Search skills...",
   },
   zh: {
     title: "Claude 技能管理器",
@@ -240,6 +251,14 @@ const strings: Record<Lang, Record<StringKeys, string>> = {
     lastScanned: "上次扫描",
     never: "从未",
     importing: "导入中...",
+    loadFailed: "数据加载失败",
+    toggleTheme: "切换主题",
+    confirmDelete: "确认删除",
+    cancel: "取消",
+    deleteSkill: "删除技能",
+    errorBoundary: "出了点问题",
+    reloadPage: "重新加载",
+    searchSkills: "搜索技能...",
   },
 };
 
@@ -282,6 +301,7 @@ const fns: Record<Lang, Record<FnKeys, (...args: unknown[]) => string>> = {
     toastSkillAlreadyExists: (name) => `Skill "${name}" already exists`,
     discoveredCount: (count) => `${count} skill(s) found`,
     importProgress: (done, total) => `Imported ${done}/${total}`,
+    confirmDeleteDesc: (name) => `Are you sure you want to delete "${name}"? This cannot be undone.`,
   },
   zh: {
     willSaveSkills: (count) => `将保存 ${count} 个当前启用的技能`,
@@ -321,6 +341,7 @@ const fns: Record<Lang, Record<FnKeys, (...args: unknown[]) => string>> = {
     toastSkillAlreadyExists: (name) => `技能"${name}"已存在`,
     discoveredCount: (count) => `发现 ${count} 个技能`,
     importProgress: (done, total) => `已导入 ${done}/${total}`,
+    confirmDeleteDesc: (name) => `确定要删除"${name}"吗？此操作不可撤销。`,
   },
 };
 

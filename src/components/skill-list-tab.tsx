@@ -35,6 +35,7 @@ import {
   Settings2,
   GripVertical,
   Download,
+  Search,
 } from "lucide-react";
 import { type SkillInfo, type CategoryItem, type CategoriesConfig, type Lang } from "@/lib/types";
 import { t, tf } from "@/lib/i18n";
@@ -43,6 +44,9 @@ import { SkillCardDraggable } from "@/components/skill-card-draggable";
 import { CategoryManagerDialog } from "@/components/category-manager-dialog";
 import { SkillContentDialog } from "@/components/skill-content-dialog";
 import { ImportSkillDialog } from "@/components/import-skill-dialog";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { Skeleton } from "@/components/ui/skeleton";
+import { StatsOverview } from "@/components/stats-overview";
 
 interface SkillListTabProps {
   lang: Lang;
@@ -62,6 +66,9 @@ export function SkillListTab({ lang, onDataChange }: SkillListTabProps) {
   const [contentDialogOpen, setContentDialogOpen] = useState(false);
   const [viewingSkill, setViewingSkill] = useState<SkillInfo | null>(null);
   const [importDialogOpen, setImportDialogOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [skillToDelete, setSkillToDelete] = useState<string | null>(null);
 
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }));
 
@@ -77,7 +84,7 @@ export function SkillListTab({ lang, onDataChange }: SkillListTabProps) {
       setSkills(skillsData);
       setCategoriesConfig(categoriesData);
     } catch {
-      // ignore
+      toast.error(t(lang, "loadFailed"));
     } finally {
       setLoading(false);
     }
@@ -91,9 +98,15 @@ export function SkillListTab({ lang, onDataChange }: SkillListTabProps) {
   const disabledSkills = skills.filter((s) => !s.enabled);
   const sortedCategories = [...categoriesConfig.categories].sort((a, b) => a.order - b.order);
 
+  const filteredSkills = useMemo(() => {
+    if (!searchQuery.trim()) return skills;
+    const q = searchQuery.trim().toLowerCase();
+    return skills.filter((s) => s.name.toLowerCase().includes(q) || s.description.toLowerCase().includes(q));
+  }, [skills, searchQuery]);
+
   const skillsByCategory = useMemo(() => {
     const map = new Map<string, SkillInfo[]>();
-    for (const s of skills) {
+    for (const s of filteredSkills) {
       const list = map.get(s.categoryId) || [];
       list.push(s);
       map.set(s.categoryId, list);
@@ -139,6 +152,28 @@ export function SkillListTab({ lang, onDataChange }: SkillListTabProps) {
     });
     setSkills((prev) => prev.map((s) => (s.name === name ? { ...s, isGlobal } : s)));
     toast.success(isGlobal ? tf(lang, "toastMarkedGlobal", name) : tf(lang, "toastUnmarkedGlobal", name));
+    onDataChange?.();
+  }
+
+  function requestDeleteSkill(name: string) {
+    setSkillToDelete(name);
+    setConfirmDeleteOpen(true);
+  }
+
+  async function handleDeleteSkill() {
+    if (!skillToDelete) return;
+    const res = await fetch("/api/skills", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: skillToDelete, action: "delete" }),
+    });
+    if (!res.ok) {
+      toast.error(t(lang, "loadFailed"));
+      return;
+    }
+    setSkills((prev) => prev.filter((s) => s.name !== skillToDelete));
+    toast.success(tf(lang, "toastDeleted", skillToDelete));
+    setSkillToDelete(null);
     onDataChange?.();
   }
 
@@ -272,11 +307,15 @@ export function SkillListTab({ lang, onDataChange }: SkillListTabProps) {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-20">
-        <div className="text-muted-foreground flex items-center gap-2">
-          <Cpu className="animate-spin" size={20} />
-          {t(lang, "loadingSkills")}
-        </div>
+      <div className="space-y-3">
+        {[...Array(5)].map((_, i) => (
+          <div key={i} className="flex items-center gap-3 p-3 rounded-lg border">
+            <Skeleton className="h-4 w-4" />
+            <Skeleton className="h-4 w-32" />
+            <Skeleton className="h-3 w-20 ml-auto" />
+            <Skeleton className="h-4 w-8" />
+          </div>
+        ))}
       </div>
     );
   }
@@ -291,6 +330,15 @@ export function SkillListTab({ lang, onDataChange }: SkillListTabProps) {
             {t(lang, "skills")}
           </h2>
           <div className="flex items-center gap-2">
+            <div className="relative">
+              <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={t(lang, "searchSkills")}
+                className="pl-8 h-8 w-48 text-sm"
+              />
+            </div>
             <Button size="sm" variant="outline" onClick={() => setImportDialogOpen(true)}>
               <Download size={14} className="mr-1" />
               {t(lang, "importSkill")}
@@ -316,7 +364,8 @@ export function SkillListTab({ lang, onDataChange }: SkillListTabProps) {
 
           {/* All tab: grouped by category with DnD */}
           <TabsContent value="all">
-            <div className="flex items-center gap-2 mb-3">
+            <StatsOverview skills={filteredSkills} categoriesConfig={categoriesConfig} lang={lang} />
+            <div className="flex items-center gap-2 mb-3 mt-4">
               <Button
                 variant="outline"
                 size="sm"
@@ -392,6 +441,7 @@ export function SkillListTab({ lang, onDataChange }: SkillListTabProps) {
                           onAssign={assignSkillToCategory}
                           onToggleGlobal={toggleGlobal}
                           onViewSkill={openSkillContent}
+                          onDelete={requestDeleteSkill}
                         />
                       ))}
                     </CategorySection>
@@ -452,6 +502,7 @@ export function SkillListTab({ lang, onDataChange }: SkillListTabProps) {
                       onAssign={assignSkillToCategory}
                       onToggleGlobal={toggleGlobal}
                       onViewSkill={openSkillContent}
+                      onDelete={requestDeleteSkill}
                       showCategorySelect
                     />
                   ))}
@@ -503,6 +554,7 @@ export function SkillListTab({ lang, onDataChange }: SkillListTabProps) {
                       onAssign={assignSkillToCategory}
                       onToggleGlobal={toggleGlobal}
                       onViewSkill={openSkillContent}
+                      onDelete={requestDeleteSkill}
                       showCategorySelect
                     />
                   ))}
@@ -567,6 +619,15 @@ export function SkillListTab({ lang, onDataChange }: SkillListTabProps) {
         onOpenChange={setImportDialogOpen}
         lang={lang}
         onImportComplete={() => { fetchData(); onDataChange?.(); }}
+      />
+      <ConfirmDialog
+        open={confirmDeleteOpen}
+        onOpenChange={setConfirmDeleteOpen}
+        title={t(lang, "confirmDelete")}
+        description={tf(lang, "confirmDeleteDesc", skillToDelete || "")}
+        confirmLabel={t(lang, "deleteSkill")}
+        cancelLabel={t(lang, "cancel")}
+        onConfirm={handleDeleteSkill}
       />
     </div>
   );

@@ -11,6 +11,8 @@ import { Badge } from "@/components/ui/badge";
 import { FileText, Cpu } from "lucide-react";
 import { type SkillInfo, type Lang } from "@/lib/types";
 import { t } from "@/lib/i18n";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 
 interface SkillContentDialogProps {
   open: boolean;
@@ -76,9 +78,11 @@ export function SkillContentDialog({ open, onOpenChange, skill, lang }: SkillCon
               {error}
             </div>
           ) : (
-            <pre className="text-sm leading-relaxed whitespace-pre-wrap break-words font-mono bg-muted/50 rounded-lg p-4">
-              {content}
-            </pre>
+            <div className="markdown-content text-sm leading-relaxed bg-muted/50 rounded-lg p-4">
+              <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                {content}
+              </ReactMarkdown>
+            </div>
           )}
         </div>
       </DialogContent>

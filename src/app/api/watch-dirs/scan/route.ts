@@ -2,8 +2,8 @@ import { NextResponse } from "next/server";
 import { scanWatchDir, scanAllWatchDirs } from "@/lib/skill-manager";
 
 export async function POST(request: Request) {
-  const body = await request.json();
   try {
+    const body = await request.json().catch(() => ({}));
     if (body.path) {
       const skills = scanWatchDir(body.path);
       return NextResponse.json([{ skills }]);

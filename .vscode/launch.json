@@ -1,0 +1,11 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "启动 Skill Manager",
+      "request": "launch",
+      "type": "node-terminal",
+      "command": "npm run dev"
+    }
+  ]
+}

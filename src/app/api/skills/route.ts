@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { scanSkills, enableSkill, disableSkill, batchToggleSkills, markSkillGlobal, unmarkSkillGlobal, getSkillContent } from "@/lib/skill-manager";
+import { scanSkills, enableSkill, disableSkill, batchToggleSkills, markSkillGlobal, unmarkSkillGlobal, getSkillContent, deleteSkill } from "@/lib/skill-manager";
 
 export async function GET(request: NextRequest) {
   const name = request.nextUrl.searchParams.get("name");
@@ -15,6 +15,11 @@ export async function GET(request: NextRequest) {
 export async function PATCH(request: Request) {
   const body = await request.json();
 
+  if (body.action === "delete") {
+    const ok = deleteSkill(body.name);
+    if (!ok) return NextResponse.json({ error: "Skill not found" }, { status: 404 });
+    return NextResponse.json({ success: true, name: body.name });
+  }
   if (body.action === "markGlobal") {
     markSkillGlobal(body.name);
     return NextResponse.json({ success: true, name: body.name, isGlobal: true });

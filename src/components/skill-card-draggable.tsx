@@ -3,12 +3,13 @@
 import React from "react";
 import { useDraggable } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
-import { GripVertical, Globe } from "lucide-react";
+import { GripVertical, Globe, Trash2 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { type SkillInfo, type CategoryItem, type Lang } from "@/lib/types";
 import { t, getSkillDescription } from "@/lib/i18n";
+import { toast } from "sonner";
 
 interface SkillCardDraggableProps {
   skill: SkillInfo;
@@ -18,6 +19,7 @@ interface SkillCardDraggableProps {
   onAssign: (skillName: string, categoryId: string) => void;
   onToggleGlobal?: (name: string, isGlobal: boolean) => void;
   onViewSkill?: (skill: SkillInfo) => void;
+  onDelete?: (name: string) => void;
   showCategorySelect?: boolean;
 }
 
@@ -29,6 +31,7 @@ export const SkillCardDraggable = React.memo(function SkillCardDraggable({
   onAssign,
   onToggleGlobal,
   onViewSkill,
+  onDelete,
   showCategorySelect = false,
 }: SkillCardDraggableProps) {
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
@@ -44,21 +47,22 @@ export const SkillCardDraggable = React.memo(function SkillCardDraggable({
   return (
     <Card ref={setNodeRef} style={style} className={!skill.enabled ? "opacity-60" : ""}>
       <CardContent className="py-3 px-4 flex items-center justify-between gap-2">
-        <div
+        <button
           className="cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground shrink-0"
           {...listeners}
           {...attributes}
+          aria-label={t(lang, "dragToReassign")}
         >
           <GripVertical size={16} />
-        </div>
+        </button>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <span
-              className="font-medium text-sm cursor-pointer hover:underline underline-offset-2"
+            <button
+              className="font-medium text-sm cursor-pointer hover:underline underline-offset-2 text-left"
               onClick={() => onViewSkill?.(skill)}
             >
               {skill.name}
-            </span>
+            </button>
             <span className="text-xs text-muted-foreground">
               ~{skill.estimatedTokens.toLocaleString()} {t(lang, "tokens")}
             </span>
@@ -95,6 +99,17 @@ export const SkillCardDraggable = React.memo(function SkillCardDraggable({
                 ? t(lang, "removeFromGlobal")
                 : t(lang, "addToGlobal")
               }
+            </Button>
+          )}
+          {!skill.enabled && onDelete && (
+            <Button
+              size="sm"
+              variant="ghost"
+              className="h-6 w-6 p-0 text-muted-foreground hover:text-destructive"
+              onClick={() => onDelete(skill.name)}
+              aria-label={t(lang, "deleteSkill")}
+            >
+              <Trash2 size={12} />
             </Button>
           )}
           <Switch

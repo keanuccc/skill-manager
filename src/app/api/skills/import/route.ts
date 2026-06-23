@@ -1,6 +1,23 @@
 import { NextResponse } from "next/server";
 import { importSkillFromContent } from "@/lib/skill-manager";
 
+const MAX_CONTENT_SIZE = 1024 * 1024; // 1MB
+const FETCH_TIMEOUT = 10000; // 10s
+
+function isInternalUrl(urlStr: string): boolean {
+  try {
+    const u = new URL(urlStr);
+    const host = u.hostname;
+    if (host === "localhost" || host === "127.0.0.1" || host === "0.0.0.0") return true;
+    if (host.startsWith("10.") || host.startsWith("192.168.") || host.startsWith("169.254.")) return true;
+    if (host.match(/^172\.(16|17|18|19|20|21|22|23|24|25|26|27|28|29|30|31)\./)) return true;
+    if (u.protocol !== "http:" && u.protocol !== "https:") return true;
+    return false;
+  } catch {
+    return true;
+  }
+}
+
 export async function POST(request: Request) {
   const contentType = request.headers.get("content-type") || "";
 
@@ -15,6 +32,10 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: "Missing file or skillName" }, { status: 400 });
       }
 
+      if (file.size > MAX_CONTENT_SIZE) {
+        return NextResponse.json({ error: "File too large (max 1MB)" }, { status: 400 });
+      }
+
       const content = await file.text();
       const result = importSkillFromContent(skillName, content, overwrite);
       return NextResponse.json(result);
@@ -25,11 +46,32 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Missing url or skillName" }, { status: 400 });
     }
 
-    const res = await fetch(url);
+    if (isInternalUrl(url)) {
+      return NextResponse.json({ error: "URL pointing to internal network is not allowed" }, { status: 400 });
+    }
+
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT);
+
+    let res: Response;
+    try {
+      res = await fetch(url, { signal: controller.signal, redirect: "follow" });
+    } catch (e: unknown) {
+      clearTimeout(timeout);
+      const msg = e instanceof Error ? e.message : "Fetch failed";
+      return NextResponse.json({ error: msg }, { status: 400 });
+    }
+    clearTimeout(timeout);
+
     if (!res.ok) {
       return NextResponse.json({ error: `Fetch failed: ${res.status}` }, { status: 400 });
     }
+
     const content = await res.text();
+    if (content.length > MAX_CONTENT_SIZE) {
+      return NextResponse.json({ error: "Content too large (max 1MB)" }, { status: 400 });
+    }
+
     const result = importSkillFromContent(skillName, content, overwrite || false);
     return NextResponse.json(result);
   } catch (e: unknown) {

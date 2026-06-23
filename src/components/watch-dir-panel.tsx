@@ -37,7 +37,7 @@ export function WatchDirPanel({ lang, onImportComplete }: WatchDirPanelProps) {
       if (!res.ok) return;
       setWatchDirs(await res.json());
     } catch {
-      // ignore
+      toast.error(t(lang, "loadFailed"));
     }
   }, []);
 
@@ -45,6 +45,12 @@ export function WatchDirPanel({ lang, onImportComplete }: WatchDirPanelProps) {
     setScanning(true);
     try {
       const res = await fetch("/api/watch-dirs/scan", { method: "POST" });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({ error: "Scan failed" }));
+        toast.error(err.error || "Scan failed");
+        setScanResults([]);
+        return;
+      }
       const data = await res.json();
       if (data.error) {
         toast.error(data.error);
@@ -103,6 +109,11 @@ export function WatchDirPanel({ lang, onImportComplete }: WatchDirPanelProps) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ path: dirPath }),
       });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({ error: "Scan failed" }));
+        toast.error(err.error || "Scan failed");
+        return;
+      }
       const data = await res.json();
       if (data.error) {
         toast.error(data.error);
@@ -231,10 +242,10 @@ export function WatchDirPanel({ lang, onImportComplete }: WatchDirPanelProps) {
                   </div>
                 )}
               </div>
-              <Button size="sm" variant="ghost" onClick={() => handleScanDir(wd.path)} disabled={scanning} className="shrink-0 h-8 w-8 p-0">
+              <Button size="sm" variant="ghost" onClick={() => handleScanDir(wd.path)} disabled={scanning} className="shrink-0 h-8 w-8 p-0" aria-label={t(lang, "scan")}>
                 <RefreshCw size={14} className={scanning ? "animate-spin" : ""} />
               </Button>
-              <Button size="sm" variant="ghost" onClick={() => handleRemoveDir(wd.path, wd.label)} className="shrink-0 h-8 w-8 p-0 text-muted-foreground hover:text-destructive">
+              <Button size="sm" variant="ghost" onClick={() => handleRemoveDir(wd.path, wd.label)} className="shrink-0 h-8 w-8 p-0 text-muted-foreground hover:text-destructive" aria-label={t(lang, "removeWatchDir")}>
                 <Trash2 size={14} />
               </Button>
             </div>

@@ -39,8 +39,11 @@ export function CategorySection({
       }`}
     >
       <div
-        className="flex items-center gap-2 px-4 py-2.5 cursor-pointer select-none hover:bg-accent/50 rounded-t-lg"
+        className="flex items-center gap-2 px-4 py-2.5 cursor-pointer select-none hover:bg-accent/50 rounded-t-lg w-full"
         onClick={onToggleCollapse}
+        role="button"
+        tabIndex={0}
+        onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onToggleCollapse(); } }}
       >
         {collapsed ? (
           <ChevronRight size={16} className="shrink-0 text-muted-foreground" />
@@ -53,10 +56,10 @@ export function CategorySection({
         </Badge>
         {!isDefault && (
           <div className="ml-auto flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
-            <Button size="icon" variant="ghost" className="h-6 w-6" onClick={onRename}>
+            <Button size="icon" variant="ghost" className="h-6 w-6" onClick={onRename} aria-label={lang === "zh" ? "重命名" : "Rename"}>
               <Pencil size={12} />
             </Button>
-            <Button size="icon" variant="ghost" className="h-6 w-6" onClick={onDelete}>
+            <Button size="icon" variant="ghost" className="h-6 w-6" onClick={onDelete} aria-label={lang === "zh" ? "删除" : "Delete"}>
               <Trash2 size={12} />
             </Button>
           </div>

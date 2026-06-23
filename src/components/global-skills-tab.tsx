@@ -34,7 +34,7 @@ export function GlobalSkillsTab({ lang, onDataChange }: GlobalSkillsTabProps) {
       const data: SkillInfo[] = await res.json();
       setSkills(data);
     } catch {
-      // ignore
+      toast.error(t(lang, "loadFailed"));
     } finally {
       setLoading(false);
     }

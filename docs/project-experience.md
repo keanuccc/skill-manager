@@ -38,19 +38,17 @@ Claude Code 的 Skills 系统允许用户通过 `/skill-name` 快速调用预定
 
 ## 技术选型
 
-| 层面 | 选型 | 选型理由 |
-|------|------|----------|
-| 框架 | Next.js 16 (App Router) | 利用 API Routes 快速构建前后端一体的本地应用，无需独立后端；App Router 提供了更优的代码组织方式 |
-| UI 库 | React 19 + @base-ui/react + shadcn/ui | @base-ui/react 作为 headless 原语层提供无样式组件，shadcn/ui 在其上提供可定制的样式封装，源码可控 |
-| 图标 | Lucide React | 轻量、一致的图标库，与 shadcn/ui 风格匹配 |
-| 样式 | Tailwind CSS 4 | 原子化 CSS 提高开发效率，与 shadcn/ui 深度集成 |
-| 主题 | next-themes | 轻量暗色模式方案，与 shadcn/ui 和 Tailwind 深度集成 |
-| 拖拽 | @dnd-kit | React 生态中最成熟的拖拽库，支持排序、跨容器拖放，性能优异 |
-| 通知 | Sonner | 轻量 Toast 方案，API 简洁，样式美观 |
-| 元数据解析 | gray-matter | 解析 SKILL.md 的 YAML frontmatter，提取技能名称、描述等元数据 |
-| 数据存储 | 直接读写 `~/.claude/` 文件系统 | 与 Claude Code 原生配置完全兼容，零迁移成本，无需额外数据库 |
-| 语言 | TypeScript 5 | 全链路类型安全，减少运行时错误 |
-| 国际化 | 自研轻量 i18n 方案 | 项目规模适中，无需引入重型 i18n 库，自研方案代码量小且灵活 |
+- **框架**：Next.js 16 (App Router) — 利用 API Routes 构建前后端一体的本地应用，无需独立后端
+- **UI 库**：React 19 + @base-ui/react + shadcn/ui — @base-ui/react 作为 headless 原语层，shadcn/ui 提供可定制的样式封装
+- **图标**：Lucide React — 轻量一致，与 shadcn/ui 风格匹配
+- **样式**：Tailwind CSS 4 — 原子化 CSS，与 shadcn/ui 深度集成
+- **主题**：next-themes — 轻量暗色模式方案，与 shadcn/ui 和 Tailwind 集成
+- **拖拽**：@dnd-kit — 支持排序与跨容器拖放，性能优异
+- **通知**：Sonner — 轻量 Toast，API 简洁
+- **元数据解析**：gray-matter — 解析 SKILL.md 的 YAML frontmatter
+- **数据存储**：直接读写 `~/.claude/` 文件系统 — 与 Claude Code 原生配置 100% 兼容，零迁移成本
+- **语言**：TypeScript 5 — 全链路类型安全
+- **国际化**：自研轻量 i18n — 约 100 行代码，满足中英文双语需求
 
 **关键决策**：选择"无数据库、直接操作文件系统"的方案而非引入 SQLite 等本地数据库。核心考量是**与 Claude Code 原生配置 100% 兼容**——用户可以随时在 Skill Manager 和命令行之间切换，不会产生数据不一致。
 
