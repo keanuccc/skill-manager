@@ -17,7 +17,6 @@ import {
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Dialog,
@@ -65,6 +64,7 @@ export function SkillListTab({ lang, onDataChange }: SkillListTabProps) {
   const [renameValue, setRenameValue] = useState("");
   const [contentDialogOpen, setContentDialogOpen] = useState(false);
   const [viewingSkill, setViewingSkill] = useState<SkillInfo | null>(null);
+  const [contentDialogKey, setContentDialogKey] = useState(0);
   const [importDialogOpen, setImportDialogOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
@@ -88,10 +88,13 @@ export function SkillListTab({ lang, onDataChange }: SkillListTabProps) {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [lang]);
 
   useEffect(() => {
-    fetchData();
+    const id = setTimeout(() => {
+      void fetchData();
+    }, 0);
+    return () => clearTimeout(id);
   }, [fetchData]);
 
   const enabledSkills = skills.filter((s) => s.enabled);
@@ -112,7 +115,7 @@ export function SkillListTab({ lang, onDataChange }: SkillListTabProps) {
       map.set(s.categoryId, list);
     }
     return map;
-  }, [skills]);
+  }, [filteredSkills]);
 
   async function batchToggle(list: SkillInfo[], enabled: boolean) {
     const names = list.map((s) => s.name);
@@ -302,6 +305,7 @@ export function SkillListTab({ lang, onDataChange }: SkillListTabProps) {
 
   function openSkillContent(skill: SkillInfo) {
     setViewingSkill(skill);
+    setContentDialogKey((k) => k + 1);
     setContentDialogOpen(true);
   }
 
@@ -607,6 +611,7 @@ export function SkillListTab({ lang, onDataChange }: SkillListTabProps) {
 
       {/* Skill Content Dialog */}
       <SkillContentDialog
+        key={contentDialogKey}
         open={contentDialogOpen}
         onOpenChange={setContentDialogOpen}
         skill={viewingSkill}

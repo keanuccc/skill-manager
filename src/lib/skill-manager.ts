@@ -137,10 +137,6 @@ function parseSkillDir(dirName: string, dirPath: string, enabled: boolean, categ
 
 let categoriesCache: CategoriesConfig | null = null;
 
-function invalidateCategoriesCache() {
-  categoriesCache = null;
-}
-
 export function getCategories(): CategoriesConfig {
   if (categoriesCache) return categoriesCache;
   ensureProfilesDir();

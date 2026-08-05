@@ -26,6 +26,7 @@ export function GlobalSkillsTab({ lang, onDataChange }: GlobalSkillsTabProps) {
   const [loading, setLoading] = useState(true);
   const [contentDialogOpen, setContentDialogOpen] = useState(false);
   const [viewingSkill, setViewingSkill] = useState<SkillInfo | null>(null);
+  const [contentDialogKey, setContentDialogKey] = useState(0);
 
   const fetchData = useCallback(async () => {
     try {
@@ -38,10 +39,13 @@ export function GlobalSkillsTab({ lang, onDataChange }: GlobalSkillsTabProps) {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [lang]);
 
   useEffect(() => {
-    fetchData();
+    const id = setTimeout(() => {
+      void fetchData();
+    }, 0);
+    return () => clearTimeout(id);
   }, [fetchData]);
 
   async function toggleGlobal(name: string, isGlobal: boolean) {
@@ -57,6 +61,7 @@ export function GlobalSkillsTab({ lang, onDataChange }: GlobalSkillsTabProps) {
 
   function openSkillContent(skill: SkillInfo) {
     setViewingSkill(skill);
+    setContentDialogKey((k) => k + 1);
     setContentDialogOpen(true);
   }
 
@@ -169,6 +174,7 @@ export function GlobalSkillsTab({ lang, onDataChange }: GlobalSkillsTabProps) {
       )}
 
       <SkillContentDialog
+        key={contentDialogKey}
         open={contentDialogOpen}
         onOpenChange={setContentDialogOpen}
         skill={viewingSkill}

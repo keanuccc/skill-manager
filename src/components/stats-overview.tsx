@@ -33,7 +33,7 @@ export function StatsOverview({ skills, categoriesConfig, lang }: StatsOverviewP
   return (
     <div className="space-y-4">
       {/* Summary stats */}
-      <div className="grid grid-cols-4 gap-3">
+      <div className="space-y-3">
         <div className="rounded-lg border p-3 text-center">
           <div className="text-2xl font-bold">{skills.length}</div>
           <div className="text-xs text-muted-foreground">{lang === "zh" ? "总技能" : "Total"}</div>

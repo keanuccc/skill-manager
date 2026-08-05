@@ -39,7 +39,7 @@ export function WatchDirPanel({ lang, onImportComplete }: WatchDirPanelProps) {
     } catch {
       toast.error(t(lang, "loadFailed"));
     }
-  }, []);
+  }, [lang]);
 
   const scanAll = useCallback(async () => {
     setScanning(true);
@@ -64,7 +64,10 @@ export function WatchDirPanel({ lang, onImportComplete }: WatchDirPanelProps) {
   }, []);
 
   useEffect(() => {
-    fetchWatchDirs().then(() => scanAll());
+    const id = setTimeout(() => {
+      void fetchWatchDirs().then(() => scanAll());
+    }, 0);
+    return () => clearTimeout(id);
   }, [fetchWatchDirs, scanAll]);
 
   async function handleAddDir() {

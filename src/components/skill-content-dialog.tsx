@@ -23,28 +23,24 @@ interface SkillContentDialogProps {
 
 export function SkillContentDialog({ open, onOpenChange, skill, lang }: SkillContentDialogProps) {
   const [content, setContent] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (open && skill) {
-      setLoading(true);
-      setContent("");
-      setError("");
-      fetch(`/api/skills?name=${encodeURIComponent(skill.name)}`)
-        .then((res) => {
-          if (!res.ok) throw new Error("Failed to load skill content");
-          return res.json();
-        })
-        .then((data) => {
-          setContent(data.content || "");
-          setLoading(false);
-        })
-        .catch(() => {
-          setError(lang === "zh" ? "加载失败" : "Failed to load content");
-          setLoading(false);
-        });
-    }
+    if (!open || !skill) return;
+    fetch(`/api/skills?name=${encodeURIComponent(skill.name)}`)
+      .then((res) => {
+        if (!res.ok) throw new Error("Failed to load skill content");
+        return res.json();
+      })
+      .then((data) => {
+        setContent(data.content || "");
+        setLoading(false);
+      })
+      .catch(() => {
+        setError(lang === "zh" ? "加载失败" : "Failed to load content");
+        setLoading(false);
+      });
   }, [open, skill, lang]);
 
   if (!skill) return null;

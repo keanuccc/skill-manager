@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -35,23 +35,9 @@ export function SchemeEditorDialog({
   lang,
   onSave,
 }: SchemeEditorDialogProps) {
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
-  const [selected, setSelected] = useState<Set<string>>(new Set());
-
-  useEffect(() => {
-    if (open) {
-      if (initialScheme) {
-        setName(initialScheme.name);
-        setDescription(initialScheme.description);
-        setSelected(new Set(initialScheme.skills));
-      } else {
-        setName("");
-        setDescription("");
-        setSelected(new Set());
-      }
-    }
-  }, [open, initialScheme]);
+  const [name, setName] = useState(initialScheme?.name ?? "");
+  const [description, setDescription] = useState(initialScheme?.description ?? "");
+  const [selected, setSelected] = useState<Set<string>>(new Set(initialScheme?.skills ?? []));
 
   const isEdit = !!initialScheme;
 

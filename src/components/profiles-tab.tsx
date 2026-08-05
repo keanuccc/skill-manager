@@ -5,7 +5,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
 import {
   Dialog,
   DialogContent,
@@ -17,7 +16,7 @@ import {
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { SkillSelector } from "@/components/skill-selector";
 import { toast } from "sonner";
-import { Plus, Trash2, Play, Pencil, Layers } from "lucide-react";
+import { Plus, Trash2, Play, Layers } from "lucide-react";
 import { type Profile, type SkillInfo, type CategoryItem, type Lang } from "@/lib/types";
 import { t, tf } from "@/lib/i18n";
 
@@ -59,7 +58,10 @@ export function ProfilesTab({ lang, onDataChange }: ProfilesTabProps) {
   }, [lang]);
 
   useEffect(() => {
-    fetchData();
+    const id = setTimeout(() => {
+      void fetchData();
+    }, 0);
+    return () => clearTimeout(id);
   }, [fetchData]);
 
   async function handleCreateProfile() {

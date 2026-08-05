@@ -91,7 +91,7 @@ export function FileUrlImportPanel({ lang, onImportComplete }: FileUrlImportPane
   return (
     <div className="space-y-5">
       {/* Mode toggle */}
-      <div className="grid grid-cols-2 gap-2">
+      <div className="space-y-2">
         <button
           onClick={() => setMode("file")}
           className={`flex items-center justify-center gap-2 rounded-lg border p-3 text-sm font-medium transition-colors ${

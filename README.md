@@ -106,7 +106,7 @@ Claude Code 的 Skills 系统让用户可以通过 `/skill-name` 快速调用预
 
 - 创建预定义的技能方案
 - 一键将方案中的技能复制到目标项目的 `.claude/skills/` 目录
-- 追踪方案应用历史
+- 记录最近应用的项目路径
 - 新项目初始化技能的最佳实践
 
 ### 技能导入
@@ -116,12 +116,6 @@ Claude Code 的 Skills 系统让用户可以通过 `/skill-name` 快速调用预
 - **从 URL 导入**：输入远程 SKILL.md 的 URL，自动下载导入
 - 支持批量导入、覆盖已有技能
 - 导入进度实时显示
-
-### 技能市场
-
-- 浏览社区技能列表，按分类筛选
-- 一键批量安装所需技能
-- 显示已安装状态，避免重复安装
 
 ### 国际化
 
@@ -140,7 +134,7 @@ Claude Code 的 Skills 系统让用户可以通过 `/skill-name` 快速调用预
 
 ### 前置要求
 
-- Node.js 18+
+- Node.js 20.9+（Next.js 16 要求）
 - 已安装 [Claude Code](https://docs.anthropic.com/en/docs/claude-code) CLI 并有 `~/.claude/skills/` 目录
 
 ### 安装
@@ -161,7 +155,7 @@ npm install
 npm run dev
 ```
 
-打开 http://localhost:3000 即可使用。
+打开 http://localhost:3005 即可使用。
 
 > **注意**：本项目依赖本地文件系统（读写 `~/.claude/` 目录），不支持部署到远程服务器（如 Vercel）。请始终在本地运行。
 
@@ -183,6 +177,8 @@ src/
 │   ├── skill-list-tab.tsx      # 技能列表 Tab
 │   ├── global-skills-tab.tsx   # 全局技能 Tab
 │   ├── project-skills-tab.tsx  # 项目技能 Tab
+│   ├── profiles-tab.tsx        # 配置方案 Tab
+│   ├── stats-overview.tsx      # 统计概览
 │   ├── category-section.tsx    # 分类分区（可折叠）
 │   ├── category-manager-dialog.tsx
 │   ├── skill-content-dialog.tsx
@@ -192,7 +188,7 @@ src/
 │   ├── import-skill-dialog.tsx # 技能导入对话框
 │   ├── watch-dir-panel.tsx     # 监视目录面板
 │   ├── file-url-import-panel.tsx # 文件/URL 导入面板
-│   ├── marketplace-*.tsx       # 技能市场相关组件
+│   ├── error-boundary.tsx      # 错误边界
 │   └── skill-selector.tsx      # 技能选择器
 └── lib/
     ├── skill-manager.ts        # 核心业务逻辑
@@ -211,6 +207,7 @@ src/
 | GET | `/api/categories` | 获取分类配置 |
 | POST | `/api/categories` | 创建新分类 |
 | PATCH | `/api/categories` | 重命名/排序/删除分类 |
+| PUT | `/api/categories/assign` | 将技能归入分类 |
 | GET | `/api/profiles` | 获取所有配置方案 |
 | POST | `/api/profiles` | 保存新方案 |
 | PUT | `/api/profiles` | 应用方案 |

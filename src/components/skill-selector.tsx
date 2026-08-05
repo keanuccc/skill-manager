@@ -1,7 +1,7 @@
 "use client";
 
 import { type SkillInfo, type CategoryItem, type Lang } from "@/lib/types";
-import { t, tf } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 
 interface SkillSelectorProps {

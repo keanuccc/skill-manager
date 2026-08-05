@@ -38,6 +38,7 @@ export function ProjectSkillsTab({ lang, onDataChange }: ProjectSkillsTabProps) 
   const [editingScheme, setEditingScheme] = useState<ProjectSkillScheme | null>(null);
   const [applyDialogOpen, setApplyDialogOpen] = useState(false);
   const [applyingScheme, setApplyingScheme] = useState<ProjectSkillScheme | null>(null);
+  const [editorKey, setEditorKey] = useState(0);
 
   const fetchData = useCallback(async () => {
     try {
@@ -60,10 +61,13 @@ export function ProjectSkillsTab({ lang, onDataChange }: ProjectSkillsTabProps) 
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [lang]);
 
   useEffect(() => {
-    fetchData();
+    const id = setTimeout(() => {
+      void fetchData();
+    }, 0);
+    return () => clearTimeout(id);
   }, [fetchData]);
 
   async function handleSaveScheme(scheme: ProjectSkillScheme) {
@@ -128,6 +132,7 @@ export function ProjectSkillsTab({ lang, onDataChange }: ProjectSkillsTabProps) 
 
   function openEditor(scheme?: ProjectSkillScheme) {
     setEditingScheme(scheme || null);
+    setEditorKey((k) => k + 1);
     setEditorOpen(true);
   }
 
@@ -138,7 +143,7 @@ export function ProjectSkillsTab({ lang, onDataChange }: ProjectSkillsTabProps) 
 
   if (loading) {
     return (
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+      <div className="space-y-3">
         {[...Array(3)].map((_, i) => (
           <div key={i} className="rounded-lg border p-4 space-y-2">
             <Skeleton className="h-4 w-20" />
@@ -164,8 +169,8 @@ export function ProjectSkillsTab({ lang, onDataChange }: ProjectSkillsTabProps) 
         </Button>
       </div>
 
-      {/* Scheme cards grid */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+      {/* Scheme cards list */}
+      <div className="space-y-3">
         {schemes.map((scheme) => (
           <Card key={scheme.name} className="transition-all hover:shadow-md">
             <CardHeader className="pb-2">
@@ -201,6 +206,7 @@ export function ProjectSkillsTab({ lang, onDataChange }: ProjectSkillsTabProps) 
 
       {/* Scheme Editor Dialog */}
       <SchemeEditorDialog
+        key={editorKey}
         open={editorOpen}
         onOpenChange={setEditorOpen}
         initialScheme={editingScheme}

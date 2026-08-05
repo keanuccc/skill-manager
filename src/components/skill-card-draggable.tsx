@@ -9,7 +9,6 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { type SkillInfo, type CategoryItem, type Lang } from "@/lib/types";
 import { t, getSkillDescription } from "@/lib/i18n";
-import { toast } from "sonner";
 
 interface SkillCardDraggableProps {
   skill: SkillInfo;

@@ -6,7 +6,7 @@
     {
       "label": "等待服务器就绪并打开浏览器",
       "type": "shell",
-      "command": "powershell -NoProfile -Command \"$ProgressPreference='SilentlyContinue'; while(-not (Test-NetConnection -ComputerName localhost -Port 3000 -InformationLevel Quiet)) { Start-Sleep -Milliseconds 300 }; Start-Process 'http://localhost:3000'; Write-Host '浏览器已打开 http://localhost:3000'\"",
+      "command": "powershell -NoProfile -Command \"$ProgressPreference='SilentlyContinue'; while(-not (Test-NetConnection -ComputerName localhost -Port 3005 -InformationLevel Quiet)) { Start-Sleep -Milliseconds 300 }; Start-Process 'http://localhost:3005'; Write-Host '浏览器已打开 http://localhost:3005'\"",
       "problemMatcher": [],
       "presentation": {
         "reveal": "silent",
@@ -17,7 +17,7 @@
     {
       "label": "启动 Skill Manager 并打开浏览器",
       "type": "shell",
-      "command": "npx next dev",
+      "command": "npm run dev",
       "isBackground": true,
       "problemMatcher": [],
       "presentation": {

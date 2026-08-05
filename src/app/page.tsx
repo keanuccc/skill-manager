@@ -23,7 +23,10 @@ export default function Home() {
 
   useEffect(() => {
     const saved = localStorage.getItem("lang") as Lang | null;
-    setLang(saved || (navigator.language.startsWith("zh") ? "zh" : "en"));
+    const id = setTimeout(() => {
+      setLang(saved || (navigator.language.startsWith("zh") ? "zh" : "en"));
+    }, 0);
+    return () => clearTimeout(id);
   }, []);
   const [topTab, setTopTab] = useState("list");
   const [listStats, setListStats] = useState({ enabled: 0, total: 0, tokens: 0 });
@@ -68,8 +71,13 @@ export default function Home() {
 
   useEffect(() => {
     const controller = new AbortController();
-    fetchStats(controller.signal);
-    return () => controller.abort();
+    const id = setTimeout(() => {
+      void fetchStats(controller.signal);
+    }, 0);
+    return () => {
+      clearTimeout(id);
+      controller.abort();
+    };
   }, [fetchStats]);
 
   // Keyboard shortcuts
