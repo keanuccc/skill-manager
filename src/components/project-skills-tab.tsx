@@ -145,10 +145,19 @@ export function ProjectSkillsTab({ lang, onDataChange }: ProjectSkillsTabProps) 
     return (
       <div className="space-y-3">
         {[...Array(3)].map((_, i) => (
-          <div key={i} className="rounded-lg border p-4 space-y-2">
-            <Skeleton className="h-4 w-20" />
-            <Skeleton className="h-3 w-32" />
-            <Skeleton className="h-3 w-16" />
+          <div
+            key={i}
+            className="animate-fade-up space-y-3 rounded-2xl border border-border/60 bg-card/50 p-4 shadow-elevation"
+            style={{ animationDelay: `${i * 60}ms` }}
+          >
+            <div className="flex items-center gap-2">
+              <Skeleton className="size-8 rounded-xl" />
+              <div className="flex-1 space-y-2">
+                <Skeleton className="h-3.5 w-32" />
+                <Skeleton className="h-2.5 w-56" />
+              </div>
+            </div>
+            <Skeleton className="h-7 w-full" />
           </div>
         ))}
       </div>
@@ -159,11 +168,16 @@ export function ProjectSkillsTab({ lang, onDataChange }: ProjectSkillsTabProps) 
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <h2 className="text-lg font-semibold flex items-center gap-2">
-          <Layers size={18} />
-          {t(lang, "schemes")}
+        <h2 className="flex items-center gap-2.5">
+          <span className="flex size-8 items-center justify-center rounded-xl border border-primary/25 bg-gradient-to-br from-primary/25 to-primary/5 text-primary shadow-[0_0_16px_-4px_color-mix(in_oklab,var(--primary)_45%,transparent)]">
+            <Layers size={14} />
+          </span>
+          <span className="display text-base font-semibold tracking-tight">{t(lang, "schemes")}</span>
+          <span className="font-code text-xs font-normal text-muted-foreground tabular-nums">
+            {schemes.length}
+          </span>
         </h2>
-        <Button size="sm" variant="outline" onClick={() => openEditor()}>
+        <Button size="sm" variant="outline" onClick={() => openEditor()} className="hover:-translate-y-px">
           <Plus size={14} className="mr-1" />
           {t(lang, "createScheme")}
         </Button>
@@ -172,33 +186,56 @@ export function ProjectSkillsTab({ lang, onDataChange }: ProjectSkillsTabProps) 
       {/* Scheme cards list */}
       <div className="space-y-3">
         {schemes.map((scheme) => (
-          <Card key={scheme.name} className="transition-all hover:shadow-md">
-            <CardHeader className="pb-2">
-              <CardTitle className="text-base">{scheme.name}</CardTitle>
+          <Card key={scheme.name} className="group relative overflow-hidden bg-card/90">
+            <span
+              aria-hidden
+              className="absolute left-0 top-0 h-full w-[3px] bg-gradient-to-b from-primary via-primary/60 to-primary/10 opacity-0 shadow-[0_0_12px_color-mix(in_oklab,var(--primary)_40%,transparent)] transition-opacity duration-300 group-hover:opacity-100"
+            />
+            <span aria-hidden className="sheen pointer-events-none absolute inset-0" />
+            <CardHeader className="relative pb-2 pl-4">
+              <div className="flex items-center gap-2.5">
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-xl border border-primary/25 bg-gradient-to-br from-primary/25 to-primary/5 text-primary shadow-[0_0_14px_-5px_color-mix(in_oklab,var(--primary)_45%,transparent)]">
+                  <Layers size={14} />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <CardTitle className="display text-base">{scheme.name}</CardTitle>
+                </div>
+                <span className="rounded-md border border-border/60 bg-muted/40 px-1.5 py-0.5 font-code text-[11px] tabular-nums text-muted-foreground">
+                  {tf(lang, "skill", scheme.skills.length)}
+                </span>
+              </div>
               {scheme.description && (
-                <CardDescription className="text-xs">{scheme.description}</CardDescription>
+                <CardDescription className="pl-10 text-xs">{scheme.description}</CardDescription>
               )}
-              <div className="text-xs text-muted-foreground mt-1">
-                {tf(lang, "skill", scheme.skills.length)}
+              <div className="pl-10 text-[11px] text-muted-foreground/70">
+                {lang === "zh" ? "更新于" : "Updated"}{" "}
+                {new Date(scheme.updatedAt).toLocaleString()}
               </div>
             </CardHeader>
-            <CardContent className="pt-0 flex gap-2">
-              <Button size="sm" variant="default" className="flex-1" onClick={() => openApplyDialog(scheme)}>
+            <CardContent className="relative flex gap-2 pt-0 pl-4">
+              <Button
+                size="sm"
+                variant="default"
+                className="flex-1"
+                onClick={() => openApplyDialog(scheme)}
+              >
                 <FolderInput size={12} className="mr-1" />
                 {t(lang, "applyToProject")}
               </Button>
-              <Button size="sm" variant="ghost" onClick={() => openEditor(scheme)} aria-label={lang === "zh" ? "编辑" : "Edit"}>
+              <Button size="sm" variant="outline" onClick={() => openEditor(scheme)} aria-label={lang === "zh" ? "编辑" : "Edit"}>
                 <Pencil size={12} />
               </Button>
-              <Button size="sm" variant="ghost" onClick={() => handleDeleteScheme(scheme.name)} aria-label={lang === "zh" ? "删除" : "Delete"}>
+              <Button size="sm" variant="outline" className="text-muted-foreground hover:text-destructive" onClick={() => handleDeleteScheme(scheme.name)} aria-label={lang === "zh" ? "删除" : "Delete"}>
                 <Trash2 size={12} />
               </Button>
             </CardContent>
           </Card>
         ))}
         {schemes.length === 0 && (
-          <div className="col-span-full text-center py-8 text-muted-foreground text-sm">
-            <FolderOpen size={32} className="mx-auto mb-2 opacity-50" />
+          <div className="col-span-full flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border/80 bg-muted/20 py-14 text-sm text-muted-foreground">
+            <span className="flex size-12 items-center justify-center rounded-2xl border border-border/70 bg-background/50">
+              <FolderOpen size={22} className="opacity-60" />
+            </span>
             {t(lang, "noSchemes")}
           </div>
         )}

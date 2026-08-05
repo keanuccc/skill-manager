@@ -122,11 +122,21 @@ export function ProfilesTab({ lang, onDataChange }: ProfilesTabProps) {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-20">
-        <div className="text-muted-foreground flex items-center gap-2">
-          <Layers className="animate-spin" size={20} />
-          {t(lang, "loadingSkills")}
-        </div>
+      <div className="space-y-3">
+        {[...Array(3)].map((_, i) => (
+          <div
+            key={i}
+            className="animate-fade-up flex items-center gap-3 rounded-2xl border border-border/60 bg-card/50 p-4 shadow-elevation"
+            style={{ animationDelay: `${i * 60}ms` }}
+          >
+            <div className="size-8 rounded-xl bg-gradient-to-r from-primary/[0.06] via-primary/[0.12] to-primary/[0.06] animate-shimmer" />
+            <div className="flex-1 space-y-2">
+              <div className="h-3.5 w-28 rounded bg-gradient-to-r from-primary/[0.06] via-primary/[0.12] to-primary/[0.06] animate-shimmer" />
+              <div className="h-2.5 w-44 rounded bg-gradient-to-r from-primary/[0.06] via-primary/[0.12] to-primary/[0.06] animate-shimmer" />
+            </div>
+            <div className="h-7 w-20 rounded-lg bg-gradient-to-r from-primary/[0.06] via-primary/[0.12] to-primary/[0.06] animate-shimmer" />
+          </div>
+        ))}
       </div>
     );
   }
@@ -134,64 +144,94 @@ export function ProfilesTab({ lang, onDataChange }: ProfilesTabProps) {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h2 className="text-lg font-semibold flex items-center gap-2">
-          <Layers size={18} />
-          {t(lang, "profiles")}
+        <h2 className="flex items-center gap-2.5">
+          <span className="flex size-8 items-center justify-center rounded-xl border border-primary/25 bg-gradient-to-br from-primary/25 to-primary/5 text-primary shadow-[0_0_16px_-4px_color-mix(in_oklab,var(--primary)_45%,transparent)]">
+            <Layers size={14} />
+          </span>
+          <span className="display text-base font-semibold tracking-tight">{t(lang, "profiles")}</span>
+          <span className="font-code text-xs font-normal text-muted-foreground tabular-nums">
+            {profiles.length}
+          </span>
         </h2>
-        <Button size="sm" variant="outline" onClick={() => setCreateDialogOpen(true)}>
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => setCreateDialogOpen(true)}
+          className="hover:-translate-y-px"
+        >
           <Plus size={14} className="mr-1" />
           {t(lang, "createProfile")}
         </Button>
       </div>
 
       {profiles.length === 0 ? (
-        <div className="text-sm text-muted-foreground text-center py-8">
+        <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border/80 bg-muted/20 py-14 text-sm text-muted-foreground">
+          <span className="flex size-12 items-center justify-center rounded-2xl border border-border/70 bg-background/50">
+            <Layers size={22} className="opacity-60" />
+          </span>
           {t(lang, "noProfiles")}
         </div>
       ) : (
         <div className="grid gap-3">
           {profiles.map((profile) => (
-            <Card key={profile.name}>
-              <CardContent className="py-3 px-4 flex items-center justify-between gap-3">
-                <div className="flex-1 min-w-0">
-                  <div className="font-semibold text-sm">{profile.name}</div>
-                  <div className="text-xs text-muted-foreground mt-0.5">
-                    {profile.skills.length === 0
-                      ? (lang === "zh" ? "空方案" : "Empty profile")
-                      : profile.skills.includes("*")
-                        ? tf(lang, "all", skills.length)
-                        : `${profile.skills.length} ${t(lang, "skills")}`
-                    }
-                    {profile.skills.length > 0 && !profile.skills.includes("*") && (
-                      <span className="ml-2">
-                        ~{profile.skills.reduce((sum, name) => {
-                          const s = skills.find((sk) => sk.name === name);
-                          return sum + (s?.estimatedTokens || 0);
-                        }, 0).toLocaleString()} {t(lang, "tokens")}
-                      </span>
-                    )}
-                  </div>
-                  {profile.skills.length > 0 && !profile.skills.includes("*") && (
-                    <div className="flex gap-1 mt-1.5 flex-wrap">
-                      {profile.skills.slice(0, 5).map((name) => (
-                        <Badge key={name} variant="secondary" className="text-xs px-1.5 py-0 h-4">
-                          {name}
-                        </Badge>
-                      ))}
-                      {profile.skills.length > 5 && (
-                        <Badge variant="outline" className="text-xs px-1.5 py-0 h-4">
-                          +{profile.skills.length - 5}
-                        </Badge>
+            <Card key={profile.name} className="group relative overflow-hidden bg-card/90">
+              <span
+                aria-hidden
+                className="absolute left-0 top-0 h-full w-[3px] bg-gradient-to-b from-primary via-primary/60 to-primary/10 opacity-0 shadow-[0_0_12px_color-mix(in_oklab,var(--primary)_40%,transparent)] transition-opacity duration-300 group-hover:opacity-100"
+              />
+              <span aria-hidden className="sheen pointer-events-none absolute inset-0" />
+              <CardContent className="relative flex items-center justify-between gap-3 py-3 pl-4 pr-4">
+                <div className="flex min-w-0 flex-1 items-center gap-3">
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-primary/25 bg-gradient-to-br from-primary/25 to-primary/5 text-primary shadow-[0_0_14px_-5px_color-mix(in_oklab,var(--primary)_45%,transparent)]">
+                    <Layers size={15} />
+                  </span>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="display font-semibold text-sm">{profile.name}</span>
+                      {profile.skills.length === 0 && (
+                        <span className="rounded-md bg-muted/50 px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                          {lang === "zh" ? "空方案" : "Empty"}
+                        </span>
                       )}
                     </div>
-                  )}
+                    <div className="mt-0.5 text-xs text-muted-foreground">
+                      {profile.skills.length === 0
+                        ? (lang === "zh" ? "空方案" : "Empty profile")
+                        : profile.skills.includes("*")
+                          ? tf(lang, "all", skills.length)
+                          : `${profile.skills.length} ${t(lang, "skills")}`
+                      }
+                      {profile.skills.length > 0 && !profile.skills.includes("*") && (
+                        <span className="ml-2">
+                          ~{profile.skills.reduce((sum, name) => {
+                            const s = skills.find((sk) => sk.name === name);
+                            return sum + (s?.estimatedTokens || 0);
+                          }, 0).toLocaleString()} {t(lang, "tokens")}
+                        </span>
+                      )}
+                    </div>
+                    {profile.skills.length > 0 && !profile.skills.includes("*") && (
+                      <div className="mt-1.5 flex gap-1 flex-wrap">
+                        {profile.skills.slice(0, 5).map((name) => (
+                          <Badge key={name} variant="secondary" className="h-4 px-1.5 py-0 text-[10px]">
+                            {name}
+                          </Badge>
+                        ))}
+                        {profile.skills.length > 5 && (
+                          <Badge variant="outline" className="h-4 px-1.5 py-0 text-[10px]">
+                            +{profile.skills.length - 5}
+                          </Badge>
+                        )}
+                      </div>
+                    )}
+                  </div>
                 </div>
-                <div className="flex items-center gap-1 shrink-0">
+                <div className="flex shrink-0 items-center gap-1">
                   <Button size="sm" variant="outline" onClick={() => { setApplyingProfile(profile); setApplyDialogOpen(true); }} aria-label={t(lang, "apply")}>
                     <Play size={14} className="mr-1" />
                     {t(lang, "apply")}
                   </Button>
-                  <Button size="sm" variant="ghost" onClick={() => requestDeleteProfile(profile.name)} aria-label={lang === "zh" ? "删除" : "Delete"}>
+                  <Button size="sm" variant="ghost" className="text-muted-foreground hover:text-destructive" onClick={() => requestDeleteProfile(profile.name)} aria-label={lang === "zh" ? "删除" : "Delete"}>
                     <Trash2 size={14} />
                   </Button>
                 </div>

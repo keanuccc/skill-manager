@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { type ProjectSkillScheme, type Lang } from "@/lib/types";
 import { t } from "@/lib/i18n";
+import { CheckCircle2, FolderOpen, SkipForward } from "lucide-react";
 
 interface ApplySchemeDialogProps {
   open: boolean;
@@ -81,17 +82,27 @@ export function ApplySchemeDialog({
             />
           </div>
           {result && (
-            <div className="rounded-lg border p-3 space-y-1 text-sm">
-              <div className="font-medium">{t(lang, "applyResultTitle")}</div>
-              <div className="text-green-600 dark:text-green-400">
+            <div className="animate-scale-in rounded-xl border border-border/70 bg-muted/30 p-3.5 space-y-2 text-sm">
+              <div className="flex items-center gap-2 font-medium">
+                <span className="flex size-6 items-center justify-center rounded-lg border border-success/25 bg-success/10 text-success">
+                  <CheckCircle2 size={13} />
+                </span>
+                {t(lang, "applyResultTitle")}
+              </div>
+              <div className="flex items-center gap-2 text-success">
+                <CheckCircle2 size={14} />
                 {result.copied.length} {t(lang, "skillsCopied")}
               </div>
               {result.skipped.length > 0 && (
-                <div className="text-orange-600 dark:text-orange-400">
+                <div className="flex items-center gap-2 text-warning">
+                  <SkipForward size={14} />
                   {result.skipped.length} {t(lang, "skillsSkipped")}
                 </div>
               )}
-              <div className="text-xs text-muted-foreground mt-1">{result.targetPath}/.claude/skills/</div>
+              <div className="flex items-center gap-1.5 pt-1 font-code text-[11px] text-muted-foreground">
+                <FolderOpen size={12} />
+                {result.targetPath}/.claude/skills/
+              </div>
             </div>
           )}
         </div>

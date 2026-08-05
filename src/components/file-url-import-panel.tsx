@@ -91,27 +91,37 @@ export function FileUrlImportPanel({ lang, onImportComplete }: FileUrlImportPane
   return (
     <div className="space-y-5">
       {/* Mode toggle */}
-      <div className="space-y-2">
+      <div className="grid grid-cols-2 gap-2">
         <button
+          aria-pressed={mode === "file"}
           onClick={() => setMode("file")}
-          className={`flex items-center justify-center gap-2 rounded-lg border p-3 text-sm font-medium transition-colors ${
+          className={`group flex items-center justify-center gap-2 rounded-xl border p-3 text-sm font-medium transition-all duration-200 ${
             mode === "file"
-              ? "border-primary bg-primary/5 text-primary"
-              : "border-border text-muted-foreground hover:bg-muted/30"
+              ? "border-primary/40 bg-primary/[0.07] text-primary shadow-[inset_0_1px_0_rgb(255_255_255/0.05),0_0_0_1px_color-mix(in_oklab,var(--primary)_15%,transparent)]"
+              : "border-border/70 text-muted-foreground hover:border-primary/25 hover:bg-primary/[0.03] hover:text-foreground"
           }`}
         >
-          <FileText size={16} />
+          <span className={`flex size-6 items-center justify-center rounded-md transition-colors ${
+            mode === "file" ? "bg-primary/15 text-primary" : "bg-muted/50 text-muted-foreground group-hover:text-primary"
+          }`}>
+            <FileText size={14} />
+          </span>
           {t(lang, "importFromFile")}
         </button>
         <button
+          aria-pressed={mode === "url"}
           onClick={() => setMode("url")}
-          className={`flex items-center justify-center gap-2 rounded-lg border p-3 text-sm font-medium transition-colors ${
+          className={`group flex items-center justify-center gap-2 rounded-xl border p-3 text-sm font-medium transition-all duration-200 ${
             mode === "url"
-              ? "border-primary bg-primary/5 text-primary"
-              : "border-border text-muted-foreground hover:bg-muted/30"
+              ? "border-primary/40 bg-primary/[0.07] text-primary shadow-[inset_0_1px_0_rgb(255_255_255/0.05),0_0_0_1px_color-mix(in_oklab,var(--primary)_15%,transparent)]"
+              : "border-border/70 text-muted-foreground hover:border-primary/25 hover:bg-primary/[0.03] hover:text-foreground"
           }`}
         >
-          <Link size={16} />
+          <span className={`flex size-6 items-center justify-center rounded-md transition-colors ${
+            mode === "url" ? "bg-primary/15 text-primary" : "bg-muted/50 text-muted-foreground group-hover:text-primary"
+          }`}>
+            <Link size={14} />
+          </span>
           {t(lang, "importFromUrl")}
         </button>
       </div>
@@ -140,10 +150,10 @@ export function FileUrlImportPanel({ lang, onImportComplete }: FileUrlImportPane
           />
           <button
             onClick={() => fileInputRef.current?.click()}
-            className={`w-full rounded-lg border-2 border-dashed p-5 text-sm transition-colors flex flex-col items-center gap-2 ${
+            className={`flex w-full flex-col items-center gap-2 rounded-xl border-2 border-dashed p-5 text-sm transition-all duration-200 ${
               file
-                ? "border-primary/30 bg-primary/5 text-primary"
-                : "border-muted-foreground/20 text-muted-foreground hover:border-muted-foreground/40 hover:bg-muted/20"
+                ? "border-primary/35 bg-primary/5 text-primary shadow-[inset_0_1px_0_rgb(255_255_255/0.04)]"
+                : "border-muted-foreground/20 text-muted-foreground hover:-translate-y-px hover:border-primary/35 hover:bg-primary/[0.03] hover:shadow-elevation"
             }`}
           >
             {file ? (

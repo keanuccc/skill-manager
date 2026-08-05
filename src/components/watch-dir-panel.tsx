@@ -194,12 +194,21 @@ export function WatchDirPanel({ lang, onImportComplete }: WatchDirPanelProps) {
   return (
     <div className="space-y-5">
       {/* Add directory form */}
-      <div className="rounded-lg border bg-muted/30 p-3 space-y-2">
-        <div className="text-sm font-medium flex items-center gap-1.5">
-          <Plus size={14} />
-          {t(lang, "addWatchDir")}
+      <div className="panel relative overflow-hidden p-4 space-y-3">
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/40 to-transparent"
+        />
+        <div className="flex items-center gap-2 text-sm font-semibold tracking-tight">
+          <span className="flex size-7 items-center justify-center rounded-lg border border-primary/25 bg-gradient-to-br from-primary/25 to-primary/5 text-primary shadow-[0_0_12px_-4px_color-mix(in_oklab,var(--primary)_45%,transparent)]">
+            <Plus size={12} />
+          </span>
+          <span className="display text-sm font-semibold tracking-tight">{t(lang, "addWatchDir")}</span>
+          <span className="text-[11px] font-normal text-muted-foreground">
+            {lang === "zh" ? "扫描并批量导入" : "Scan & batch import"}
+          </span>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Input
             ref={pathInputRef}
             value={newPath}
@@ -215,7 +224,12 @@ export function WatchDirPanel({ lang, onImportComplete }: WatchDirPanelProps) {
             className="w-32 text-sm"
             onKeyDown={(e) => e.key === "Enter" && handleAddDir()}
           />
-          <Button size="sm" onClick={handleAddDir} disabled={!newPath.trim()} className="shrink-0">
+          <Button
+            size="sm"
+            onClick={handleAddDir}
+            disabled={!newPath.trim()}
+            className="shrink-0"
+          >
             <Plus size={14} className="mr-1" />
             {t(lang, "addWatchDir")}
           </Button>
@@ -224,21 +238,29 @@ export function WatchDirPanel({ lang, onImportComplete }: WatchDirPanelProps) {
 
       {/* Watch directories list */}
       {watchDirs.length === 0 ? (
-        <div className="text-sm text-muted-foreground text-center py-8">
-          <FolderSearch size={40} className="mx-auto mb-3 opacity-30" />
+        <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border/80 bg-muted/20 py-12 text-sm text-muted-foreground">
+          <span className="flex size-12 items-center justify-center rounded-2xl border border-border/70 bg-background/50 shadow-elevation">
+            <FolderSearch size={22} className="opacity-60" />
+          </span>
           <div>{t(lang, "noWatchDirs")}</div>
         </div>
       ) : (
         <div className="space-y-2">
-          <div className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+          <div className="flex items-center gap-2 text-[11px] font-medium text-muted-foreground uppercase tracking-[0.12em]">
             {lang === "zh" ? "已添加的目录" : "Added Directories"} ({watchDirs.length})
+            <span className="h-px flex-1 bg-border/60" />
           </div>
           {watchDirs.map((wd) => (
-            <div key={wd.path} className="flex items-center gap-3 rounded-lg border p-3 text-sm hover:bg-muted/30 transition-colors">
-              <FolderOpen size={16} className="text-muted-foreground shrink-0" />
+            <div
+              key={wd.path}
+              className="group flex items-center gap-3 rounded-xl border border-border/70 bg-card/50 p-3 text-sm shadow-elevation transition-all duration-300 hover:-translate-y-px hover:border-primary/30 hover:bg-card/80 hover:shadow-[0_12px_30px_-14px_rgb(0_0_0/0.25)]"
+            >
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-border/60 bg-muted/40 text-muted-foreground transition-colors group-hover:border-primary/25 group-hover:bg-primary/10 group-hover:text-primary">
+                <FolderOpen size={15} />
+              </span>
               <div className="flex-1 min-w-0">
                 <div className="font-medium truncate">{wd.label}</div>
-                <div className="text-xs text-muted-foreground truncate font-mono">{wd.path}</div>
+                <div className="truncate font-code text-[11px] text-muted-foreground">{wd.path}</div>
                 {wd.lastScanned && (
                   <div className="text-xs text-muted-foreground/70 mt-0.5">
                     {t(lang, "lastScanned")}: {new Date(wd.lastScanned).toLocaleString()}
@@ -262,13 +284,14 @@ export function WatchDirPanel({ lang, onImportComplete }: WatchDirPanelProps) {
           <Separator />
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <div className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+              <div className="flex items-center gap-2 text-[11px] font-medium text-muted-foreground uppercase tracking-[0.12em]">
                 {t(lang, "discoveredSkills")}
                 {allDiscovered.length > 0 && (
                   <span className="ml-1.5 font-normal">
                     ({tf(lang, "discoveredCount", allDiscovered.length)})
                   </span>
                 )}
+                <span className="h-px flex-1 bg-border/60" />
               </div>
               <div className="flex items-center gap-3">
                 {importableCount > 0 && (
@@ -288,12 +311,12 @@ export function WatchDirPanel({ lang, onImportComplete }: WatchDirPanelProps) {
             </div>
 
             {scanning && allDiscovered.length === 0 ? (
-              <div className="text-sm text-muted-foreground text-center py-6">
+              <div className="flex flex-col items-center gap-2 rounded-2xl border border-border/60 bg-muted/20 py-8 text-sm text-muted-foreground">
                 <RefreshCw size={20} className="mx-auto mb-2 animate-spin opacity-40" />
                 {t(lang, "scanning")}
               </div>
             ) : allDiscovered.length === 0 ? (
-              <div className="text-sm text-muted-foreground text-center py-6">
+              <div className="rounded-2xl border border-dashed border-border/80 bg-muted/20 py-8 text-center text-sm text-muted-foreground">
                 {t(lang, "noDiscoveredSkills")}
               </div>
             ) : (
@@ -302,8 +325,10 @@ export function WatchDirPanel({ lang, onImportComplete }: WatchDirPanelProps) {
                   result.skills.map((skill) => (
                     <div
                       key={skill.sourceDir}
-                      className={`flex items-center gap-3 rounded-lg border p-2.5 text-sm transition-colors ${
-                        skill.alreadyInstalled ? "bg-muted/20 opacity-75" : "hover:bg-muted/30"
+                      className={`flex items-center gap-3 rounded-xl border p-2.5 text-sm transition-all duration-200 ${
+                        skill.alreadyInstalled
+                          ? "bg-muted/20 opacity-70"
+                          : "border-border/70 bg-card/40 shadow-elevation hover:-translate-y-px hover:border-primary/30 hover:bg-card/70 hover:shadow-[0_10px_26px_-14px_rgb(0_0_0/0.22)]"
                       }`}
                     >
                       <div className="flex-1 min-w-0">
@@ -316,8 +341,13 @@ export function WatchDirPanel({ lang, onImportComplete }: WatchDirPanelProps) {
                             </Badge>
                           )}
                         </div>
-                        <div className="text-xs text-muted-foreground truncate mt-0.5">
+                        <div className="mt-0.5 flex items-center gap-2">
+                          <span className="rounded bg-muted/50 px-1.5 py-0.5 font-code text-[10px] tabular-nums text-muted-foreground">
+                            ~{skill.estimatedTokens.toLocaleString()} {t(lang, "tokens")}
+                          </span>
+                          <span className="truncate text-xs text-muted-foreground">
                           {getSkillDescription(lang, skill.name, skill.description)}
+                          </span>
                         </div>
                       </div>
                       <Button

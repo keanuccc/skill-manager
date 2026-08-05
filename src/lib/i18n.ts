@@ -1,6 +1,6 @@
 export type Lang = "en" | "zh";
 
-type StringKeys =
+export type StringKeys =
   | "title" | "subtitle" | "active" | "tokens" | "profiles"
   | "saveCurrentAsProfile" | "createProfile" | "createProfileDesc"
   | "profileName" | "profileNamePlaceholder" | "create"

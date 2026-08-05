@@ -73,7 +73,7 @@ function SortableCategory({
     <div
       ref={setNodeRef}
       style={style}
-      className="flex items-center gap-2 px-3 py-2 border rounded-md bg-card"
+      className="flex items-center gap-2 rounded-xl border border-border/70 bg-card/70 px-3 py-2 shadow-elevation transition-colors hover:border-primary/25"
     >
       {!isDefault && (
         <button
@@ -108,7 +108,7 @@ function SortableCategory({
         </Button>
       )}
       {!isDefault && (
-        <Button size="icon" variant="ghost" className="h-6 w-6" onClick={() => onDelete(category.id)}>
+        <Button size="icon" variant="ghost" className="h-6 w-6 text-muted-foreground hover:text-destructive" onClick={() => onDelete(category.id)}>
           <Trash2 size={12} />
         </Button>
       )}

@@ -50,11 +50,13 @@ export function SkillContentDialog({ open, onOpenChange, skill, lang }: SkillCon
       <DialogContent className="sm:max-w-3xl max-h-[85vh] flex flex-col">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <FileText size={18} />
-            {skill.name}
+            <span className="flex size-8 items-center justify-center rounded-lg border border-primary/25 bg-gradient-to-br from-primary/25 to-primary/5 text-primary shadow-[0_0_14px_-5px_color-mix(in_oklab,var(--primary)_45%,transparent)]">
+              <FileText size={15} />
+            </span>
+            <span className="truncate">{skill.name}</span>
           </DialogTitle>
-          <div className="flex items-center gap-2 mt-1">
-            <Badge variant="outline" className="text-xs">
+          <div className="flex items-center gap-2 pl-10">
+            <Badge variant="outline" className="font-code text-[11px] tabular-nums">
               <Cpu size={10} className="mr-1" />
               ~{skill.estimatedTokens.toLocaleString()} {t(lang, "tokens")}
             </Badge>
@@ -74,7 +76,7 @@ export function SkillContentDialog({ open, onOpenChange, skill, lang }: SkillCon
               {error}
             </div>
           ) : (
-            <div className="markdown-content text-sm leading-relaxed bg-muted/50 rounded-lg p-4">
+            <div className="markdown-content panel p-5 text-sm leading-relaxed">
               <ReactMarkdown remarkPlugins={[remarkGfm]}>
                 {content}
               </ReactMarkdown>

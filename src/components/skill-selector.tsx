@@ -79,10 +79,11 @@ export function SkillSelector({
                 {catSkills.map((skill) => (
                   <label
                     key={skill.name}
-                    className="flex items-center gap-2 py-1 px-2 rounded hover:bg-accent/50 cursor-pointer"
+                    className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1 transition-colors hover:bg-accent/50"
                   >
                     <input
                       type="checkbox"
+                      className="size-3.5 rounded border-border text-primary accent-primary"
                       checked={selected.has(skill.name)}
                       onChange={() => {
                         const next = new Set(selected);
@@ -90,10 +91,9 @@ export function SkillSelector({
                         else next.add(skill.name);
                         onSelectedChange(next);
                       }}
-                      className="rounded"
                     />
-                    <span className="text-sm flex-1">{skill.name}</span>
-                    <span className="text-xs text-muted-foreground">
+                    <span className="flex-1 text-sm">{skill.name}</span>
+                    <span className="font-code text-[11px] text-muted-foreground tabular-nums">
                       ~{skill.estimatedTokens.toLocaleString()} {t(lang, "tokens")}
                     </span>
                   </label>

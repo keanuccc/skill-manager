@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import {
   DndContext,
   DragOverlay,
@@ -35,6 +35,7 @@ import {
   GripVertical,
   Download,
   Search,
+  SearchX,
 } from "lucide-react";
 import { type SkillInfo, type CategoryItem, type CategoriesConfig, type Lang } from "@/lib/types";
 import { t, tf } from "@/lib/i18n";
@@ -69,6 +70,7 @@ export function SkillListTab({ lang, onDataChange }: SkillListTabProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [skillToDelete, setSkillToDelete] = useState<string | null>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }));
 
@@ -97,9 +99,28 @@ export function SkillListTab({ lang, onDataChange }: SkillListTabProps) {
     return () => clearTimeout(id);
   }, [fetchData]);
 
+  useEffect(() => {
+    function handleKeyDown(e: KeyboardEvent) {
+      const target = e.target as HTMLElement | null;
+      const typing =
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable);
+      if (e.key === "/" && !typing) {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+      }
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
+
   const enabledSkills = skills.filter((s) => s.enabled);
   const disabledSkills = skills.filter((s) => !s.enabled);
   const sortedCategories = [...categoriesConfig.categories].sort((a, b) => a.order - b.order);
+  const maxTokens = Math.max(0, ...skills.map((s) => s.estimatedTokens));
 
   const filteredSkills = useMemo(() => {
     if (!searchQuery.trim()) return skills;
@@ -313,11 +334,18 @@ export function SkillListTab({ lang, onDataChange }: SkillListTabProps) {
     return (
       <div className="space-y-3">
         {[...Array(5)].map((_, i) => (
-          <div key={i} className="flex items-center gap-3 p-3 rounded-lg border">
-            <Skeleton className="h-4 w-4" />
-            <Skeleton className="h-4 w-32" />
-            <Skeleton className="h-3 w-20 ml-auto" />
-            <Skeleton className="h-4 w-8" />
+          <div
+            key={i}
+            className="animate-fade-up flex items-center gap-3 rounded-2xl border border-border/60 bg-card/50 p-3.5 shadow-elevation"
+            style={{ animationDelay: `${i * 60}ms` }}
+          >
+            <Skeleton className="size-7 rounded-lg" />
+            <div className="flex-1 space-y-2">
+              <Skeleton className="h-3.5 w-40" />
+              <Skeleton className="h-2.5 w-72" />
+            </div>
+            <Skeleton className="h-6 w-20" />
+            <Skeleton className="h-5 w-9 rounded-full" />
           </div>
         ))}
       </div>
@@ -328,26 +356,45 @@ export function SkillListTab({ lang, onDataChange }: SkillListTabProps) {
     <div className="space-y-6">
       {/* Skills */}
       <div>
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="text-lg font-semibold flex items-center gap-2">
-            <Cpu size={18} />
-            {t(lang, "skills")}
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <h2 className="flex items-center gap-2.5">
+            <span className="flex size-8 items-center justify-center rounded-xl border border-primary/25 bg-gradient-to-br from-primary/25 to-primary/5 text-primary shadow-[0_0_16px_-4px_color-mix(in_oklab,var(--primary)_45%,transparent)]">
+              <Cpu size={14} />
+            </span>
+            <span className="display text-base font-semibold tracking-tight">{t(lang, "skills")}</span>
+            <span className="font-code text-xs font-normal text-muted-foreground tabular-nums">
+              {skills.length}
+            </span>
           </h2>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             <div className="relative">
               <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
               <Input
+                ref={searchInputRef}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={t(lang, "searchSkills")}
-                className="pl-8 h-8 w-48 text-sm"
+                className="h-8 w-48 pl-8 text-sm transition-all duration-200 focus-visible:w-60"
               />
+              <kbd className="kbd pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 opacity-60">
+                /
+              </kbd>
             </div>
-            <Button size="sm" variant="outline" onClick={() => setImportDialogOpen(true)}>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setImportDialogOpen(true)}
+              className="hover:-translate-y-px"
+            >
               <Download size={14} className="mr-1" />
               {t(lang, "importSkill")}
             </Button>
-            <Button size="sm" variant="outline" onClick={() => setCategoryDialogOpen(true)}>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setCategoryDialogOpen(true)}
+              className="hover:-translate-y-px"
+            >
               <Settings2 size={14} className="mr-1" />
               {t(lang, "manageCategories")}
             </Button>
@@ -355,7 +402,7 @@ export function SkillListTab({ lang, onDataChange }: SkillListTabProps) {
         </div>
 
         <Tabs defaultValue="all">
-          <TabsList className="mb-4 flex-wrap h-auto gap-1">
+          <TabsList className="mb-4 h-auto w-full flex-wrap gap-1 shadow-elevation sm:w-auto">
             <TabsTrigger value="all">{tf(lang, "all", skills.length)}</TabsTrigger>
             <TabsTrigger value="enabled">{tf(lang, "enabled", enabledSkills.length)}</TabsTrigger>
             <TabsTrigger value="disabled">{tf(lang, "disabled", disabledSkills.length)}</TabsTrigger>
@@ -375,6 +422,7 @@ export function SkillListTab({ lang, onDataChange }: SkillListTabProps) {
                 size="sm"
                 disabled={disabledSkills.length === 0}
                 onClick={() => batchToggle(disabledSkills, true)}
+                className="hover:-translate-y-px"
               >
                 <Power size={14} className="mr-1" />
                 {t(lang, "enableAll")}
@@ -384,6 +432,7 @@ export function SkillListTab({ lang, onDataChange }: SkillListTabProps) {
                 size="sm"
                 disabled={enabledSkills.length === 0}
                 onClick={() => batchToggle(enabledSkills, false)}
+                className="hover:-translate-y-px"
               >
                 <PowerOff size={14} className="mr-1" />
                 {t(lang, "disableAll")}
@@ -441,6 +490,7 @@ export function SkillListTab({ lang, onDataChange }: SkillListTabProps) {
                           skill={skill}
                           categories={sortedCategories}
                           lang={lang}
+                          maxTokens={maxTokens}
                           onToggle={toggleSkill}
                           onAssign={assignSkillToCategory}
                           onToggleGlobal={toggleGlobal}
@@ -454,11 +504,14 @@ export function SkillListTab({ lang, onDataChange }: SkillListTabProps) {
               </div>
               <DragOverlay>
                 {activeSkill ? (
-                  <Card className="shadow-lg w-80">
-                    <CardContent className="py-3 px-4 flex items-center gap-2">
+                  <Card className="w-80 border-primary/40 shadow-glow">
+                    <CardContent className="flex items-center gap-2.5 py-3 pl-4 pr-5">
                       <GripVertical size={16} className="text-muted-foreground" />
-                      <span className="font-medium text-sm">{activeSkill.name}</span>
-                      <span className="text-xs text-muted-foreground">
+                      <span className="flex size-6 items-center justify-center rounded-lg border border-primary/25 bg-primary/10 font-code text-[10px] font-semibold text-primary">
+                        {activeSkill.name.charAt(0).toUpperCase()}
+                      </span>
+                      <span className="text-sm font-semibold">{activeSkill.name}</span>
+                      <span className="ml-auto font-code text-xs text-muted-foreground tabular-nums">
                         ~{activeSkill.estimatedTokens.toLocaleString()} {t(lang, "tokens")}
                       </span>
                     </CardContent>
@@ -502,6 +555,7 @@ export function SkillListTab({ lang, onDataChange }: SkillListTabProps) {
                       skill={skill}
                       categories={sortedCategories}
                       lang={lang}
+                      maxTokens={maxTokens}
                       onToggle={toggleSkill}
                       onAssign={assignSkillToCategory}
                       onToggleGlobal={toggleGlobal}
@@ -511,7 +565,10 @@ export function SkillListTab({ lang, onDataChange }: SkillListTabProps) {
                     />
                   ))}
                   {filtered.length === 0 && (
-                    <div className="text-center py-8 text-muted-foreground text-sm">
+                    <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border/80 bg-muted/20 py-12 text-sm text-muted-foreground">
+                      <span className="flex size-12 items-center justify-center rounded-2xl border border-border/70 bg-background/50 shadow-elevation">
+                        <SearchX size={22} className="opacity-60" />
+                      </span>
                       {t(lang, "noSkillsInView")}
                     </div>
                   )}
@@ -554,6 +611,7 @@ export function SkillListTab({ lang, onDataChange }: SkillListTabProps) {
                       skill={skill}
                       categories={sortedCategories}
                       lang={lang}
+                      maxTokens={maxTokens}
                       onToggle={toggleSkill}
                       onAssign={assignSkillToCategory}
                       onToggleGlobal={toggleGlobal}
@@ -563,7 +621,10 @@ export function SkillListTab({ lang, onDataChange }: SkillListTabProps) {
                     />
                   ))}
                   {catSkills.length === 0 && (
-                    <div className="text-center py-8 text-muted-foreground text-sm">
+                    <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border/80 bg-muted/20 py-12 text-sm text-muted-foreground">
+                      <span className="flex size-12 items-center justify-center rounded-2xl border border-border/70 bg-background/50 shadow-elevation">
+                        <SearchX size={22} className="opacity-60" />
+                      </span>
                       {t(lang, "noSkillsInView")}
                     </div>
                   )}
