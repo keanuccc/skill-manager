@@ -169,7 +169,7 @@ const strings: Record<Lang, Record<StringKeys, string>> = {
     searchSkills: "Search skills...",
   },
   zh: {
-    title: "Claude 技能管理器",
+    title: "Agent 技能管理器",
     subtitle: "管理所有 AI Agent 的技能与配置方案",
     active: "已启用",
     tokens: "tokens",

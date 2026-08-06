@@ -25,8 +25,8 @@ const jetbrains = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "Claude Skill Manager",
-  description: "Visual manager for Claude Code skills and profiles",
+  title: "Agent Skill Manager",
+  description: "Visual manager for skills across every AI agent",
 };
 
 export default function RootLayout({
