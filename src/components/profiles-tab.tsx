@@ -38,6 +38,17 @@ export function ProfilesTab({ lang, onDataChange }: ProfilesTabProps) {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [profileToDelete, setProfileToDelete] = useState<string | null>(null);
 
+  function computeProfileImpact(profile: Profile) {
+    const globPattern = profile.skills.includes("*");
+    const shouldEnable = (name: string) =>
+      globPattern ||
+      profile.skills.includes(name) ||
+      profile.skills.some((p) => p.endsWith("*") && name.startsWith(p.slice(0, -1)));
+    const toEnable = skills.filter((s) => shouldEnable(s.name) && !s.enabled).length;
+    const toDisable = skills.filter((s) => !shouldEnable(s.name) && s.enabled).length;
+    return { toEnable, toDisable };
+  }
+
   const fetchData = useCallback(async () => {
     try {
       const [profilesRes, skillsRes, categoriesRes] = await Promise.all([
@@ -280,11 +291,31 @@ export function ProfilesTab({ lang, onDataChange }: ProfilesTabProps) {
             <DialogTitle>{tf(lang, "toastApplied", applyingProfile?.name || "", "")}</DialogTitle>
             <DialogDescription>
               {lang === "zh"
-                ? `将应用"${applyingProfile?.name}"方案，启用/禁用相应技能。`
-                : `Apply profile "${applyingProfile?.name}" to enable/disable skills accordingly.`
+                ? `将应用"${applyingProfile?.name}"方案，按以下影响启用/禁用技能。`
+                : `Apply profile "${applyingProfile?.name}" with the following impact.`
               }
             </DialogDescription>
           </DialogHeader>
+          {applyingProfile && (
+            <div className="grid grid-cols-2 gap-2">
+              <div className="rounded-xl border border-success/25 bg-success/[0.06] p-3 text-center">
+                <div className="font-code text-xl font-semibold text-success tabular-nums">
+                  {computeProfileImpact(applyingProfile).toEnable}
+                </div>
+                <div className="mt-0.5 text-xs text-muted-foreground">
+                  {lang === "zh" ? "将启用" : "Will enable"}
+                </div>
+              </div>
+              <div className="rounded-xl border border-warning/25 bg-warning/[0.06] p-3 text-center">
+                <div className="font-code text-xl font-semibold text-warning tabular-nums">
+                  {computeProfileImpact(applyingProfile).toDisable}
+                </div>
+                <div className="mt-0.5 text-xs text-muted-foreground">
+                  {lang === "zh" ? "将禁用" : "Will disable"}
+                </div>
+              </div>
+            </div>
+          )}
           <DialogFooter>
             <Button variant="outline" onClick={() => setApplyDialogOpen(false)}>{t(lang, "cancel")}</Button>
             <Button onClick={handleApplyProfile}>{t(lang, "apply")}</Button>

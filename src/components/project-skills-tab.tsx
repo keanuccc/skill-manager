@@ -258,6 +258,7 @@ export function ProjectSkillsTab({ lang, onDataChange }: ProjectSkillsTabProps) 
         open={applyDialogOpen}
         onOpenChange={setApplyDialogOpen}
         scheme={applyingScheme}
+        skills={globalSkills}
         lang={lang}
         onApply={handleApplyScheme}
       />

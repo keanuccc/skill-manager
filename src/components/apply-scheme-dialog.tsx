@@ -12,7 +12,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { type ProjectSkillScheme, type Lang } from "@/lib/types";
+import { Badge } from "@/components/ui/badge";
+import { type ProjectSkillScheme, type SkillInfo, type Lang } from "@/lib/types";
 import { t } from "@/lib/i18n";
 import { CheckCircle2, FolderOpen, SkipForward } from "lucide-react";
 
@@ -20,6 +21,7 @@ interface ApplySchemeDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   scheme: ProjectSkillScheme | null;
+  skills: SkillInfo[];
   lang: Lang;
   onApply: (name: string, targetPath: string) => Promise<{ copied: string[]; skipped: string[]; targetPath: string } | null>;
 }
@@ -28,6 +30,7 @@ export function ApplySchemeDialog({
   open,
   onOpenChange,
   scheme,
+  skills,
   lang,
   onApply,
 }: ApplySchemeDialogProps) {
@@ -56,6 +59,9 @@ export function ApplySchemeDialog({
 
   if (!scheme) return null;
 
+  const availableCount = scheme.skills.filter((name) => skills.some((s) => s.name === name)).length;
+  const missingCount = scheme.skills.length - availableCount;
+
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="sm:max-w-lg">
@@ -64,11 +70,25 @@ export function ApplySchemeDialog({
           <DialogDescription>{t(lang, "applySchemeDesc")}</DialogDescription>
         </DialogHeader>
         <div className="py-2 space-y-3">
-          <div className="text-sm">
-            <span className="font-medium">{scheme.name}</span>
-            <span className="text-muted-foreground ml-2">
-              ({scheme.skills.length} {lang === "zh" ? "个技能" : "skills"})
-            </span>
+          <div className="rounded-xl border border-border/70 bg-muted/30 p-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-sm font-semibold tracking-tight">{scheme.name}</span>
+              <Badge variant="outline" className="font-code">
+                {availableCount}/{scheme.skills.length}
+              </Badge>
+            </div>
+            <p className="mt-1.5 text-xs text-muted-foreground">
+              {lang === "zh"
+                ? `将复制 ${availableCount} 个技能到目标项目`
+                : `Will copy ${availableCount} skills to the target project`}
+            </p>
+            {missingCount > 0 && (
+              <p className="mt-1 text-xs text-warning">
+                {lang === "zh"
+                  ? `其中 ${missingCount} 个技能缺失，将被跳过`
+                  : `${missingCount} missing skills will be skipped`}
+              </p>
+            )}
           </div>
           <div>
             <Label htmlFor="target-path">{t(lang, "targetProjectPath")}</Label>

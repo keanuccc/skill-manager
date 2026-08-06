@@ -366,12 +366,16 @@ export function importSkillFromDir(sourceDir: string, skillName: string, overwri
   if (!fs.existsSync(sourceDir)) {
     return { skillName, success: false, overwritten: false, error: "Source directory does not exist" };
   }
-  const prepared = prepareSkillDest(skillName, overwrite);
+  const safeName = sanitizeFileName(skillName);
+  if (!safeName || safeName !== skillName) {
+    return { skillName, success: false, overwritten: false, error: "Invalid skill name" };
+  }
+  const prepared = prepareSkillDest(safeName, overwrite);
   if (!prepared) return { skillName, success: false, overwritten: false, error: "already exists" };
 
   copyDirRecursive(sourceDir, prepared.destDir);
 
-  return { skillName, success: true, overwritten: prepared.exists };
+  return { skillName: safeName, success: true, overwritten: prepared.exists };
 }
 
 export function importSkillFromContent(skillName: string, content: string, overwrite: boolean): ImportResult {
@@ -631,6 +635,10 @@ export function applyProjectScheme(
   const skipped: string[] = [];
 
   for (const skillName of scheme.skills) {
+    if (sanitizeFileName(skillName) !== skillName) {
+      skipped.push(skillName);
+      continue;
+    }
     const normalDir = path.join(SKILLS_DIR, skillName);
     const disabledDir = normalDir + ".disabled";
     const srcDir = fs.existsSync(normalDir) ? normalDir : fs.existsSync(disabledDir) ? disabledDir : null;

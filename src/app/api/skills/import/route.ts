@@ -63,6 +63,11 @@ export async function POST(request: Request) {
     }
     clearTimeout(timeout);
 
+    // 重定向后再次校验最终地址，防止通过重定向绕过内网拦截
+    if (isInternalUrl(res.url)) {
+      return NextResponse.json({ error: "Redirected to internal network is not allowed" }, { status: 400 });
+    }
+
     if (!res.ok) {
       return NextResponse.json({ error: `Fetch failed: ${res.status}` }, { status: 400 });
     }
