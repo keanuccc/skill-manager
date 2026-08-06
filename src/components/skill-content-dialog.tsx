@@ -18,17 +18,18 @@ interface SkillContentDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   skill: SkillInfo | null;
+  agentId: string;
   lang: Lang;
 }
 
-export function SkillContentDialog({ open, onOpenChange, skill, lang }: SkillContentDialogProps) {
+export function SkillContentDialog({ open, onOpenChange, skill, agentId, lang }: SkillContentDialogProps) {
   const [content, setContent] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
     if (!open || !skill) return;
-    fetch(`/api/skills?name=${encodeURIComponent(skill.name)}`)
+    fetch(`/api/skills?agent=${agentId}&name=${encodeURIComponent(skill.name)}`)
       .then((res) => {
         if (!res.ok) throw new Error("Failed to load skill content");
         return res.json();
@@ -41,7 +42,7 @@ export function SkillContentDialog({ open, onOpenChange, skill, lang }: SkillCon
         setError(lang === "zh" ? "加载失败" : "Failed to load content");
         setLoading(false);
       });
-  }, [open, skill, lang]);
+  }, [open, skill, agentId, lang]);
 
   if (!skill) return null;
 

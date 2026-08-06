@@ -27,6 +27,7 @@ export async function POST(request: Request) {
       const file = formData.get("file") as File | null;
       const skillName = formData.get("skillName") as string;
       const overwrite = formData.get("overwrite") === "true";
+      const agentId = (formData.get("agent") as string) || "claude";
 
       if (!file || !skillName) {
         return NextResponse.json({ error: "Missing file or skillName" }, { status: 400 });
@@ -37,11 +38,12 @@ export async function POST(request: Request) {
       }
 
       const content = await file.text();
-      const result = importSkillFromContent(skillName, content, overwrite);
+      const result = importSkillFromContent(agentId, skillName, content, overwrite);
       return NextResponse.json(result);
     }
 
-    const { url, skillName, overwrite } = await request.json();
+    const { url, skillName, overwrite, agent } = await request.json();
+    const agentId = agent || "claude";
     if (!url || !skillName) {
       return NextResponse.json({ error: "Missing url or skillName" }, { status: 400 });
     }
@@ -77,7 +79,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Content too large (max 1MB)" }, { status: 400 });
     }
 
-    const result = importSkillFromContent(skillName, content, overwrite || false);
+    const result = importSkillFromContent(agentId, skillName, content, overwrite || false);
     return NextResponse.json(result);
   } catch (e: unknown) {
     const message = e instanceof Error ? e.message : "Unknown error";

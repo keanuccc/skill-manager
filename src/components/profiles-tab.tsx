@@ -22,10 +22,11 @@ import { t, tf } from "@/lib/i18n";
 
 interface ProfilesTabProps {
   lang: Lang;
+  agentId: string;
   onDataChange?: () => void;
 }
 
-export function ProfilesTab({ lang, onDataChange }: ProfilesTabProps) {
+export function ProfilesTab({ lang, agentId, onDataChange }: ProfilesTabProps) {
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [skills, setSkills] = useState<SkillInfo[]>([]);
   const [categories, setCategories] = useState<CategoryItem[]>([]);
@@ -52,9 +53,9 @@ export function ProfilesTab({ lang, onDataChange }: ProfilesTabProps) {
   const fetchData = useCallback(async () => {
     try {
       const [profilesRes, skillsRes, categoriesRes] = await Promise.all([
-        fetch("/api/profiles"),
-        fetch("/api/skills"),
-        fetch("/api/categories"),
+        fetch(`/api/profiles?agent=${agentId}`),
+        fetch(`/api/skills?agent=${agentId}`),
+        fetch(`/api/categories?agent=${agentId}`),
       ]);
       if (!profilesRes.ok || !skillsRes.ok || !categoriesRes.ok) throw new Error("Failed to fetch");
       setProfiles(await profilesRes.json());
@@ -66,7 +67,7 @@ export function ProfilesTab({ lang, onDataChange }: ProfilesTabProps) {
     } finally {
       setLoading(false);
     }
-  }, [lang]);
+  }, [lang, agentId]);
 
   useEffect(() => {
     const id = setTimeout(() => {
@@ -81,7 +82,7 @@ export function ProfilesTab({ lang, onDataChange }: ProfilesTabProps) {
     const res = await fetch("/api/profiles", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(profile),
+      body: JSON.stringify({ ...profile, agent: agentId }),
     });
     if (!res.ok) {
       const data = await res.json().catch(() => ({ error: "Failed" }));
@@ -100,7 +101,7 @@ export function ProfilesTab({ lang, onDataChange }: ProfilesTabProps) {
     const res = await fetch("/api/profiles", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: applyingProfile.name }),
+      body: JSON.stringify({ name: applyingProfile.name, agent: agentId }),
     });
     const result = await res.json();
     if (result.enabled && result.disabled) {
@@ -124,7 +125,7 @@ export function ProfilesTab({ lang, onDataChange }: ProfilesTabProps) {
     await fetch("/api/profiles", {
       method: "DELETE",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: profileToDelete }),
+      body: JSON.stringify({ name: profileToDelete, agent: agentId }),
     });
     toast.success(tf(lang, "toastDeleted", profileToDelete));
     setProfileToDelete(null);

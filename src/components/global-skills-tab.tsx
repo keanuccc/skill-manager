@@ -20,10 +20,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 interface GlobalSkillsTabProps {
   lang: Lang;
+  agentId: string;
   onDataChange?: () => void;
 }
 
-export function GlobalSkillsTab({ lang, onDataChange }: GlobalSkillsTabProps) {
+export function GlobalSkillsTab({ lang, agentId, onDataChange }: GlobalSkillsTabProps) {
   const [skills, setSkills] = useState<SkillInfo[]>([]);
   const [loading, setLoading] = useState(true);
   const [contentDialogOpen, setContentDialogOpen] = useState(false);
@@ -32,7 +33,7 @@ export function GlobalSkillsTab({ lang, onDataChange }: GlobalSkillsTabProps) {
 
   const fetchData = useCallback(async () => {
     try {
-      const res = await fetch("/api/skills");
+      const res = await fetch(`/api/skills?agent=${agentId}`);
       if (!res.ok) throw new Error(await res.text());
       const data: SkillInfo[] = await res.json();
       setSkills(data);
@@ -41,7 +42,7 @@ export function GlobalSkillsTab({ lang, onDataChange }: GlobalSkillsTabProps) {
     } finally {
       setLoading(false);
     }
-  }, [lang]);
+  }, [lang, agentId]);
 
   useEffect(() => {
     const id = setTimeout(() => {
@@ -54,7 +55,7 @@ export function GlobalSkillsTab({ lang, onDataChange }: GlobalSkillsTabProps) {
     await fetch("/api/skills", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, action: isGlobal ? "markGlobal" : "unmarkGlobal" }),
+      body: JSON.stringify({ name, agent: agentId, action: isGlobal ? "markGlobal" : "unmarkGlobal" }),
     });
     setSkills((prev) => prev.map((s) => (s.name === name ? { ...s, isGlobal } : s)));
     toast.success(isGlobal ? tf(lang, "toastMarkedGlobal", name) : tf(lang, "toastUnmarkedGlobal", name));
@@ -234,6 +235,7 @@ export function GlobalSkillsTab({ lang, onDataChange }: GlobalSkillsTabProps) {
         open={contentDialogOpen}
         onOpenChange={setContentDialogOpen}
         skill={viewingSkill}
+        agentId={agentId}
         lang={lang}
       />
     </div>

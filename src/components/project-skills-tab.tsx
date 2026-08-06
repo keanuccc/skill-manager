@@ -26,10 +26,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 interface ProjectSkillsTabProps {
   lang: Lang;
+  agentId: string;
   onDataChange?: () => void;
 }
 
-export function ProjectSkillsTab({ lang, onDataChange }: ProjectSkillsTabProps) {
+export function ProjectSkillsTab({ lang, agentId, onDataChange }: ProjectSkillsTabProps) {
   const [schemes, setSchemes] = useState<ProjectSkillScheme[]>([]);
   const [globalSkills, setGlobalSkills] = useState<SkillInfo[]>([]);
   const [categories, setCategories] = useState<CategoryItem[]>([]);
@@ -43,9 +44,9 @@ export function ProjectSkillsTab({ lang, onDataChange }: ProjectSkillsTabProps) 
   const fetchData = useCallback(async () => {
     try {
       const [schemesRes, skillsRes, categoriesRes] = await Promise.all([
-        fetch("/api/project-skills"),
-        fetch("/api/skills"),
-        fetch("/api/categories"),
+        fetch(`/api/project-skills?agent=${agentId}`),
+        fetch(`/api/skills?agent=${agentId}`),
+        fetch(`/api/categories?agent=${agentId}`),
       ]);
       if (!schemesRes.ok || !skillsRes.ok || !categoriesRes.ok) throw new Error("Failed to fetch data");
       const schemesData = await schemesRes.json();
@@ -61,7 +62,7 @@ export function ProjectSkillsTab({ lang, onDataChange }: ProjectSkillsTabProps) 
     } finally {
       setLoading(false);
     }
-  }, [lang]);
+  }, [lang, agentId]);
 
   useEffect(() => {
     const id = setTimeout(() => {
@@ -76,14 +77,14 @@ export function ProjectSkillsTab({ lang, onDataChange }: ProjectSkillsTabProps) 
       await fetch("/api/project-skills", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: scheme.name, description: scheme.description, skills: scheme.skills }),
+        body: JSON.stringify({ name: scheme.name, description: scheme.description, skills: scheme.skills, agent: agentId }),
       });
       toast.success(tf(lang, "toastSchemeUpdated", scheme.name));
     } else {
       await fetch("/api/project-skills", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(scheme),
+        body: JSON.stringify({ ...scheme, agent: agentId }),
       });
       toast.success(tf(lang, "toastSchemeCreated", scheme.name, scheme.skills.length));
     }
@@ -97,7 +98,7 @@ export function ProjectSkillsTab({ lang, onDataChange }: ProjectSkillsTabProps) 
     await fetch("/api/project-skills", {
       method: "DELETE",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name }),
+      body: JSON.stringify({ name, agent: agentId }),
     });
     setSchemes((prev) => prev.filter((s) => s.name !== name));
     toast.success(tf(lang, "toastSchemeDeleted", name));
@@ -106,13 +107,14 @@ export function ProjectSkillsTab({ lang, onDataChange }: ProjectSkillsTabProps) 
 
   async function handleApplyScheme(
     name: string,
-    targetPath: string
-  ): Promise<{ copied: string[]; skipped: string[]; targetPath: string } | null> {
+    targetPath: string,
+    targetAgentId: string
+  ): Promise<{ copied: string[]; skipped: string[]; targetPath: string; targetSkillsDir: string } | null> {
     try {
       const res = await fetch("/api/project-skills", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, targetPath }),
+        body: JSON.stringify({ name, targetPath, targetAgentId, agent: agentId }),
       });
       if (!res.ok) {
         const err = await res.json();
@@ -120,7 +122,7 @@ export function ProjectSkillsTab({ lang, onDataChange }: ProjectSkillsTabProps) 
         return null;
       }
       const result = await res.json();
-      toast.success(tf(lang, "toastSchemeApplied", name, result.copied.length, result.targetPath));
+      toast.success(tf(lang, "toastSchemeApplied", name, result.copied.length, result.targetSkillsDir));
       await fetchData();
       return result;
     } catch (e: unknown) {

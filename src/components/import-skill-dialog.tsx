@@ -18,10 +18,11 @@ interface ImportSkillDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   lang: Lang;
+  agentId: string;
   onImportComplete: () => void;
 }
 
-export function ImportSkillDialog({ open, onOpenChange, lang, onImportComplete }: ImportSkillDialogProps) {
+export function ImportSkillDialog({ open, onOpenChange, lang, agentId, onImportComplete }: ImportSkillDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-2xl">
@@ -45,10 +46,10 @@ export function ImportSkillDialog({ open, onOpenChange, lang, onImportComplete }
             </TabsTrigger>
           </TabsList>
           <TabsContent value="watch" className="mt-4 max-h-[60vh] overflow-y-auto">
-            <WatchDirPanel lang={lang} onImportComplete={onImportComplete} />
+            <WatchDirPanel lang={lang} agentId={agentId} onImportComplete={onImportComplete} />
           </TabsContent>
           <TabsContent value="file" className="mt-4">
-            <FileUrlImportPanel lang={lang} onImportComplete={onImportComplete} />
+            <FileUrlImportPanel lang={lang} agentId={agentId} onImportComplete={onImportComplete} />
           </TabsContent>
         </Tabs>
       </DialogContent>

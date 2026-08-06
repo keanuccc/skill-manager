@@ -2,7 +2,7 @@
 
 ## 项目概述
 
-Claude Skill Manager 是一个面向 Claude Code 用户的技能管理可视化工具，提供技能的启用/禁用、分类拖拽管理、配置方案快速切换、项目技能一键部署等能力。项目采用 Next.js 16 + React 19 + TypeScript 5 构建，包含约 4,800 行代码、15+ 业务组件、9 组 RESTful API 路由，是 Claude Code 生态中首个提供图形化技能管理方案的开源项目。
+Agent Skill Manager 是一个面向所有 AI Agent 用户的技能管理可视化工具，提供技能的启用/禁用、分类拖拽管理、配置方案快速切换、项目技能一键部署等能力。项目采用 Next.js 16 + React 19 + TypeScript 5 构建，包含约 4,800 行代码、15+ 业务组件、9 组 RESTful API 路由，是 Claude Code 生态中首个提供图形化技能管理方案的开源项目。
 
 项目地址：https://github.com/keanuccc/skill-manager
 

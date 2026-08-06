@@ -12,10 +12,11 @@ import { Upload, Link, FileText, Check } from "lucide-react";
 
 interface FileUrlImportPanelProps {
   lang: Lang;
+  agentId: string;
   onImportComplete: () => void;
 }
 
-export function FileUrlImportPanel({ lang, onImportComplete }: FileUrlImportPanelProps) {
+export function FileUrlImportPanel({ lang, agentId, onImportComplete }: FileUrlImportPanelProps) {
   const [mode, setMode] = useState<"file" | "url">("file");
   const [skillName, setSkillName] = useState("");
   const [url, setUrl] = useState("");
@@ -49,12 +50,13 @@ export function FileUrlImportPanel({ lang, onImportComplete }: FileUrlImportPane
         formData.append("file", file!);
         formData.append("skillName", skillName.trim());
         formData.append("overwrite", String(overwrite));
+        formData.append("agent", agentId);
         res = await fetch("/api/skills/import", { method: "POST", body: formData });
       } else {
         res = await fetch("/api/skills/import", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ url: url.trim(), skillName: skillName.trim(), overwrite }),
+          body: JSON.stringify({ url: url.trim(), skillName: skillName.trim(), overwrite, agent: agentId }),
         });
       }
 

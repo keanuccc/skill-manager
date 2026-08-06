@@ -1,7 +1,7 @@
 <p align="center">
-  <h1 align="center">Claude Skill Manager</h1>
+  <h1 align="center">Agent Skill Manager</h1>
   <p align="center">
-    <strong>Claude Code 技能管理的可视化界面</strong><br>
+    <strong>所有 AI Agent 技能管理的可视化界面</strong><br>
     一键启用/禁用技能 · 分类拖拽管理 · 配置方案快速切换 · 项目技能一键部署
   </p>
 </p>
@@ -10,7 +10,7 @@
 
 ## 为什么需要这个工具？
 
-Claude Code 的 Skills 系统让用户可以通过 `/skill-name` 快速调用预定义的提示词和工作流，极大提升开发效率。但随着安装的技能越来越多，管理变得棘手：
+Claude Code、Codex、Cursor 等 AI Agent 的 Skills 系统让用户可以通过 `/skill-name` 快速调用预定义的提示词和工作流，极大提升开发效率。但随着安装的技能越来越多，管理变得棘手：
 
 | 痛点 | 原生方式 | Skill Manager |
 |------|---------|---------------|
@@ -74,6 +74,13 @@ Claude Code 的 Skills 系统让用户可以通过 `/skill-name` 快速调用预
 
 
 ## 功能特性
+
+### 多 Agent 支持
+
+- 内置 Claude Code、Codex、Cursor 三种 Agent，一键切换
+- 支持添加任意自定义技能目录
+- 每个 Agent 独立维护分类、方案与监视目录
+- 项目方案可选择部署到任意 Agent 的项目目录
 
 ### 技能列表
 
@@ -188,6 +195,7 @@ src/
 │   ├── import-skill-dialog.tsx # 技能导入对话框
 │   ├── watch-dir-panel.tsx     # 监视目录面板
 │   ├── file-url-import-panel.tsx # 文件/URL 导入面板
+│   ├── agent-manager-dialog.tsx # Agent 管理对话框
 │   ├── error-boundary.tsx      # 错误边界
 │   └── skill-selector.tsx      # 技能选择器
 └── lib/
@@ -207,6 +215,9 @@ src/
 | GET | `/api/categories` | 获取分类配置 |
 | POST | `/api/categories` | 创建新分类 |
 | PATCH | `/api/categories` | 重命名/排序/删除分类 |
+| GET | `/api/agents` | 获取所有 Agent 列表 |
+| POST | `/api/agents` | 添加自定义 Agent |
+| DELETE | `/api/agents` | 删除自定义 Agent |
 | PUT | `/api/categories/assign` | 将技能归入分类 |
 | GET | `/api/profiles` | 获取所有配置方案 |
 | POST | `/api/profiles` | 保存新方案 |
@@ -225,7 +236,7 @@ src/
 
 ## 数据存储
 
-所有数据存储在 `~/.claude/` 目录下，与 Claude Code 原生配置完全兼容：
+所有 Agent 的配置数据存储在 `~/.agent-skill-manager/` 目录下，按 Agent 隔离；Claude Code 的旧数据会自动迁移。
 
 ```
 ~/.claude/

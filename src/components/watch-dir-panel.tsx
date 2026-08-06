@@ -18,10 +18,11 @@ interface ScanResult {
 
 interface WatchDirPanelProps {
   lang: Lang;
+  agentId: string;
   onImportComplete: () => void;
 }
 
-export function WatchDirPanel({ lang, onImportComplete }: WatchDirPanelProps) {
+export function WatchDirPanel({ lang, agentId, onImportComplete }: WatchDirPanelProps) {
   const [watchDirs, setWatchDirs] = useState<WatchDir[]>([]);
   const [scanResults, setScanResults] = useState<ScanResult[]>([]);
   const [newPath, setNewPath] = useState("");
@@ -33,18 +34,18 @@ export function WatchDirPanel({ lang, onImportComplete }: WatchDirPanelProps) {
 
   const fetchWatchDirs = useCallback(async () => {
     try {
-      const res = await fetch("/api/watch-dirs");
+      const res = await fetch(`/api/watch-dirs?agent=${agentId}`);
       if (!res.ok) return;
       setWatchDirs(await res.json());
     } catch {
       toast.error(t(lang, "loadFailed"));
     }
-  }, [lang]);
+  }, [lang, agentId]);
 
   const scanAll = useCallback(async () => {
     setScanning(true);
     try {
-      const res = await fetch("/api/watch-dirs/scan", { method: "POST" });
+      const res = await fetch("/api/watch-dirs/scan", { method: "POST", body: JSON.stringify({ agent: agentId }) });
       if (!res.ok) {
         const err = await res.json().catch(() => ({ error: "Scan failed" }));
         toast.error(err.error || "Scan failed");
@@ -61,7 +62,7 @@ export function WatchDirPanel({ lang, onImportComplete }: WatchDirPanelProps) {
     } finally {
       setScanning(false);
     }
-  }, []);
+  }, [agentId]);
 
   useEffect(() => {
     const id = setTimeout(() => {
@@ -76,7 +77,7 @@ export function WatchDirPanel({ lang, onImportComplete }: WatchDirPanelProps) {
       const res = await fetch("/api/watch-dirs", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ path: newPath.trim(), label: newLabel.trim() }),
+        body: JSON.stringify({ path: newPath.trim(), label: newLabel.trim(), agent: agentId }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -97,7 +98,7 @@ export function WatchDirPanel({ lang, onImportComplete }: WatchDirPanelProps) {
     await fetch("/api/watch-dirs", {
       method: "DELETE",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ path: dirPath }),
+      body: JSON.stringify({ path: dirPath, agent: agentId }),
     });
     toast.success(tf(lang, "toastWatchDirRemoved", label));
     await fetchWatchDirs();
@@ -110,7 +111,7 @@ export function WatchDirPanel({ lang, onImportComplete }: WatchDirPanelProps) {
       const res = await fetch("/api/watch-dirs/scan", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ path: dirPath }),
+        body: JSON.stringify({ path: dirPath, agent: agentId }),
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({ error: "Scan failed" }));
@@ -145,6 +146,7 @@ export function WatchDirPanel({ lang, onImportComplete }: WatchDirPanelProps) {
           sourceDir: skill.sourceDir,
           skillName: skill.name,
           overwrite: overwrite || skill.alreadyInstalled,
+          agent: agentId,
         }),
       });
       const result = await res.json();

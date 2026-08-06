@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useTheme } from "next-themes";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Toaster } from "@/components/ui/sonner";
 import { toast } from "sonner";
 import {
@@ -16,15 +17,17 @@ import {
   Languages,
   Cpu,
   Tag,
+  Plus,
   type LucideIcon,
 } from "lucide-react";
-import { type SkillInfo, type Lang } from "@/lib/types";
+import { type SkillInfo, type AgentConfig, type Lang } from "@/lib/types";
 import { t, type StringKeys } from "@/lib/i18n";
 import { SkillListTab } from "@/components/skill-list-tab";
 import { GlobalSkillsTab } from "@/components/global-skills-tab";
 import { ProjectSkillsTab } from "@/components/project-skills-tab";
 import { ProfilesTab } from "@/components/profiles-tab";
 import { ErrorBoundary } from "@/components/error-boundary";
+import { AgentManagerDialog } from "@/components/agent-manager-dialog";
 
 type TopTab = "list" | "global" | "project" | "profiles";
 
@@ -106,16 +109,38 @@ export default function Home() {
   }, []);
 
   const [topTab, setTopTab] = useState<TopTab>("list");
+  const [agents, setAgents] = useState<AgentConfig[]>([]);
+  const [selectedAgent, setSelectedAgent] = useState("claude");
+  const [agentDialogOpen, setAgentDialogOpen] = useState(false);
   const [listStats, setListStats] = useState({ enabled: 0, total: 0, tokens: 0 });
   const [globalStats, setGlobalStats] = useState({ count: 0, tokens: 0 });
   const [projectStats, setProjectStats] = useState({ schemes: 0, totalSkills: 0 });
   const [profileStats, setProfileStats] = useState({ count: 0 });
 
+  const loadAgents = useCallback(async () => {
+    try {
+      const res = await fetch("/api/agents");
+      if (!res.ok) return;
+      const data: AgentConfig[] = await res.json();
+      setAgents(data);
+      setSelectedAgent((prev) => (data.some((a) => a.id === prev) ? prev : "claude"));
+    } catch {
+      // ignore agent list failures
+    }
+  }, []);
+
+  useEffect(() => {
+    const id = setTimeout(() => {
+      void loadAgents();
+    }, 0);
+    return () => clearTimeout(id);
+  }, [loadAgents]);
+
   const fetchStats = useCallback(
     async (signal?: AbortSignal) => {
       try {
         if (topTab === "list" || topTab === "global") {
-          const res = await fetch("/api/skills", { signal });
+          const res = await fetch(`/api/skills?agent=${selectedAgent}`, { signal });
           if (!res.ok) return;
           const skills: SkillInfo[] = await res.json();
           const enabled = skills.filter((s) => s.enabled);
@@ -130,7 +155,7 @@ export default function Home() {
             tokens: global.reduce((sum, s) => sum + s.estimatedTokens, 0),
           });
         } else if (topTab === "project") {
-          const res = await fetch("/api/project-skills", { signal });
+          const res = await fetch(`/api/project-skills?agent=${selectedAgent}`, { signal });
           if (!res.ok) return;
           const schemes = await res.json();
           const totalSkills = schemes.reduce(
@@ -139,7 +164,7 @@ export default function Home() {
           );
           setProjectStats({ schemes: schemes.length, totalSkills });
         } else if (topTab === "profiles") {
-          const res = await fetch("/api/profiles", { signal });
+          const res = await fetch(`/api/profiles?agent=${selectedAgent}`, { signal });
           if (!res.ok) return;
           const profiles = await res.json();
           setProfileStats({ count: profiles.length });
@@ -149,7 +174,7 @@ export default function Home() {
         toast.error(t(lang, "loadFailed"));
       }
     },
-    [topTab, lang]
+    [topTab, lang, selectedAgent]
   );
 
   useEffect(() => {
@@ -337,6 +362,59 @@ export default function Home() {
               })}
             </nav>
 
+            {/* Agent switcher */}
+            <div className="mt-2 px-6 pb-1.5">
+              <div className="flex items-center gap-2">
+                <span className="micro-label text-muted-foreground/60">{t(lang, "agents")}</span>
+                <span className="h-px flex-1 bg-border/60" />
+                <button
+                  type="button"
+                  onClick={() => setAgentDialogOpen(true)}
+                  className="rounded-md p-1 text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground"
+                  aria-label={t(lang, "addAgent")}
+                >
+                  <Plus size={13} />
+                </button>
+              </div>
+            </div>
+            <div className="space-y-1 px-3 pb-3">
+              {agents.map((agent) => {
+                const active = selectedAgent === agent.id;
+                return (
+                  <button
+                    key={agent.id}
+                    type="button"
+                    onClick={() => setSelectedAgent(agent.id)}
+                    aria-current={active ? "true" : undefined}
+                    className={`group relative flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm transition-all duration-200 ${
+                      active
+                        ? "bg-primary/10 text-primary"
+                        : "text-muted-foreground hover:bg-accent/50 hover:text-foreground"
+                    }`}
+                  >
+                    <span
+                      className={`flex size-6 shrink-0 items-center justify-center rounded-md border transition-all duration-200 ${
+                        active
+                          ? "border-primary/25 bg-primary/15 text-primary"
+                          : "border-border/70 bg-background/40 text-muted-foreground group-hover:border-primary/25 group-hover:text-primary"
+                      }`}
+                    >
+                      <Terminal size={12} />
+                    </span>
+                    <span className="flex-1 truncate text-left">{agent.name}</span>
+                    {agent.isCustom && (
+                      <Badge variant="outline" className="px-1.5 font-code text-[9px]">
+                        {t(lang, "customAgent")}
+                      </Badge>
+                    )}
+                    {active && (
+                      <span className="absolute left-0 top-1/2 h-4 w-[3px] -translate-y-1/2 rounded-full bg-primary shadow-[0_0_8px_color-mix(in_oklab,var(--primary)_60%,transparent)]" />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
             {/* System status */}
             <div className="border-t border-border/60 p-3">
               <div className="panel relative overflow-hidden p-3.5">
@@ -399,6 +477,18 @@ export default function Home() {
                 </span>
               </div>
               <div className="flex items-center gap-1">
+                <select
+                  value={selectedAgent}
+                  onChange={(e) => setSelectedAgent(e.target.value)}
+                  className="h-8 max-w-28 rounded-lg border border-border/70 bg-background/60 px-2 text-xs font-medium outline-none focus-visible:border-primary/50"
+                  aria-label={t(lang, "agents")}
+                >
+                  {agents.map((agent) => (
+                    <option key={agent.id} value={agent.id}>
+                      {agent.name}
+                    </option>
+                  ))}
+                </select>
                 <Button
                   size="sm"
                   variant="ghost"
@@ -468,15 +558,23 @@ export default function Home() {
             </div>
 
             <div key={topTab} className="animate-tab-in">
-              {topTab === "list" && <SkillListTab lang={lang} onDataChange={fetchStats} />}
-              {topTab === "global" && <GlobalSkillsTab lang={lang} onDataChange={fetchStats} />}
+              {topTab === "list" && <SkillListTab lang={lang} agentId={selectedAgent} onDataChange={fetchStats} />}
+              {topTab === "global" && <GlobalSkillsTab lang={lang} agentId={selectedAgent} onDataChange={fetchStats} />}
               {topTab === "project" && (
-                <ProjectSkillsTab lang={lang} onDataChange={fetchStats} />
+                <ProjectSkillsTab lang={lang} agentId={selectedAgent} onDataChange={fetchStats} />
               )}
-              {topTab === "profiles" && <ProfilesTab lang={lang} onDataChange={fetchStats} />}
+              {topTab === "profiles" && <ProfilesTab lang={lang} agentId={selectedAgent} onDataChange={fetchStats} />}
             </div>
           </main>
         </div>
+
+        <AgentManagerDialog
+          open={agentDialogOpen}
+          onOpenChange={setAgentDialogOpen}
+          agents={agents}
+          lang={lang}
+          onAgentsChange={loadAgents}
+        />
       </div>
     </ErrorBoundary>
   );

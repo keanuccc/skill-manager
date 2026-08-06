@@ -23,6 +23,7 @@ export interface CategoriesConfig {
   categories: CategoryItem[];
   assignments: Record<string, string>;
   globalSkills: string[];
+  disabledSkills?: string[];
 }
 
 export interface ProjectSkillScheme {
@@ -57,4 +58,12 @@ export interface ImportResult {
   success: boolean;
   overwritten: boolean;
   error?: string;
+}
+
+export interface AgentConfig {
+  id: string;
+  name: string;
+  skillsDir: string;
+  supportsDisabled: boolean;
+  isCustom: boolean;
 }

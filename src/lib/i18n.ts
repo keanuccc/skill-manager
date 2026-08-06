@@ -2,6 +2,9 @@ export type Lang = "en" | "zh";
 
 export type StringKeys =
   | "title" | "subtitle" | "active" | "tokens" | "profiles"
+  | "agents" | "addAgent" | "agentName" | "agentNamePlaceholder"
+  | "agentPath" | "agentPathPlaceholder" | "customAgent" | "removeAgent"
+  | "agentDisabledNote" | "toastAgentAdded" | "toastAgentRemoved" | "targetAgent"
   | "saveCurrentAsProfile" | "createProfile" | "createProfileDesc"
   | "profileName" | "profileNamePlaceholder" | "create"
   | "activeBadge" | "apply" | "noProfiles" | "skills"
@@ -47,11 +50,23 @@ type FnKeys =
 
 const strings: Record<Lang, Record<StringKeys, string>> = {
   en: {
-    title: "Claude Skill Manager",
-    subtitle: "Manage your Claude Code skills and profiles",
+    title: "Agent Skill Manager",
+    subtitle: "Manage skills for every AI agent",
     active: "active",
     tokens: "tokens",
     profiles: "Profiles",
+    agents: "Agents",
+    addAgent: "Add Agent",
+    agentName: "Agent Name",
+    agentNamePlaceholder: "e.g. My Skills",
+    agentPath: "Skills Directory",
+    agentPathPlaceholder: "C:\\path\\to\\skills",
+    customAgent: "Custom",
+    removeAgent: "Remove Agent",
+    agentDisabledNote: "This agent does not support native toggling. Disabled state is managed by Agent Skill Manager only.",
+    toastAgentAdded: "Agent added",
+    toastAgentRemoved: "Agent removed",
+    targetAgent: "Target Agent",
     saveCurrentAsProfile: "Save Current as Profile",
     createProfile: "Create Profile",
     createProfileDesc: "Save current enabled skills as a new profile. You can switch back anytime.",
@@ -155,10 +170,22 @@ const strings: Record<Lang, Record<StringKeys, string>> = {
   },
   zh: {
     title: "Claude 技能管理器",
-    subtitle: "管理 Claude Code 的技能和配置方案",
+    subtitle: "管理所有 AI Agent 的技能与配置方案",
     active: "已启用",
     tokens: "tokens",
     profiles: "配置方案",
+    agents: "Agent",
+    addAgent: "添加 Agent",
+    agentName: "Agent 名称",
+    agentNamePlaceholder: "例如：我的技能库",
+    agentPath: "技能目录",
+    agentPathPlaceholder: "C:\\path\\to\\skills",
+    customAgent: "自定义",
+    removeAgent: "移除 Agent",
+    agentDisabledNote: "该 Agent 不支持原生启禁用，禁用状态仅由 Agent Skill Manager 管理。",
+    toastAgentAdded: "Agent 已添加",
+    toastAgentRemoved: "Agent 已移除",
+    targetAgent: "目标 Agent",
     saveCurrentAsProfile: "保存当前为方案",
     createProfile: "创建方案",
     createProfileDesc: "将当前启用的技能保存为新方案，随时可以切换回来。",

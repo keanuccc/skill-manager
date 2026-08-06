@@ -50,10 +50,11 @@ import { StatsOverview } from "@/components/stats-overview";
 
 interface SkillListTabProps {
   lang: Lang;
+  agentId: string;
   onDataChange?: () => void;
 }
 
-export function SkillListTab({ lang, onDataChange }: SkillListTabProps) {
+export function SkillListTab({ lang, agentId, onDataChange }: SkillListTabProps) {
   const [skills, setSkills] = useState<SkillInfo[]>([]);
   const [categoriesConfig, setCategoriesConfig] = useState<CategoriesConfig>({ categories: [], assignments: {}, globalSkills: [] });
   const [loading, setLoading] = useState(true);
@@ -77,8 +78,8 @@ export function SkillListTab({ lang, onDataChange }: SkillListTabProps) {
   const fetchData = useCallback(async () => {
     try {
       const [skillsRes, categoriesRes] = await Promise.all([
-        fetch("/api/skills"),
-        fetch("/api/categories"),
+        fetch(`/api/skills?agent=${agentId}`),
+        fetch(`/api/categories?agent=${agentId}`),
       ]);
       if (!skillsRes.ok || !categoriesRes.ok) throw new Error("Failed to fetch data");
       const skillsData = await skillsRes.json();
@@ -90,7 +91,7 @@ export function SkillListTab({ lang, onDataChange }: SkillListTabProps) {
     } finally {
       setLoading(false);
     }
-  }, [lang]);
+  }, [lang, agentId]);
 
   useEffect(() => {
     const id = setTimeout(() => {
@@ -144,7 +145,7 @@ export function SkillListTab({ lang, onDataChange }: SkillListTabProps) {
       const res = await fetch("/api/skills", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ names, enabled }),
+        body: JSON.stringify({ names, enabled, agent: agentId }),
       });
       if (!res.ok) throw new Error("Batch toggle failed");
     } catch {
@@ -161,7 +162,7 @@ export function SkillListTab({ lang, onDataChange }: SkillListTabProps) {
     await fetch("/api/skills", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, enabled }),
+      body: JSON.stringify({ name, enabled, agent: agentId }),
     });
     setSkills((prev) => prev.map((s) => (s.name === name ? { ...s, enabled } : s)));
     toast.success(enabled ? tf(lang, "toastEnabled", name) : tf(lang, "toastDisabled", name));
@@ -172,7 +173,7 @@ export function SkillListTab({ lang, onDataChange }: SkillListTabProps) {
     await fetch("/api/skills", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, action: isGlobal ? "markGlobal" : "unmarkGlobal" }),
+      body: JSON.stringify({ name, agent: agentId, action: isGlobal ? "markGlobal" : "unmarkGlobal" }),
     });
     setSkills((prev) => prev.map((s) => (s.name === name ? { ...s, isGlobal } : s)));
     toast.success(isGlobal ? tf(lang, "toastMarkedGlobal", name) : tf(lang, "toastUnmarkedGlobal", name));
@@ -189,7 +190,7 @@ export function SkillListTab({ lang, onDataChange }: SkillListTabProps) {
     const res = await fetch("/api/skills", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: skillToDelete, action: "delete" }),
+      body: JSON.stringify({ name: skillToDelete, agent: agentId, action: "delete" }),
     });
     if (!res.ok) {
       toast.error(t(lang, "loadFailed"));
@@ -213,7 +214,7 @@ export function SkillListTab({ lang, onDataChange }: SkillListTabProps) {
     await fetch("/api/categories/assign", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ skillName, categoryId }),
+      body: JSON.stringify({ skillName, categoryId, agent: agentId }),
     });
     toast.success(tf(lang, "toastMoved", skillName, catName));
   }
@@ -222,7 +223,7 @@ export function SkillListTab({ lang, onDataChange }: SkillListTabProps) {
     const res = await fetch("/api/categories", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name }),
+      body: JSON.stringify({ name, agent: agentId }),
     });
     const item = await res.json();
     setCategoriesConfig((prev) => ({
@@ -236,7 +237,7 @@ export function SkillListTab({ lang, onDataChange }: SkillListTabProps) {
     await fetch("/api/categories", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id, name }),
+      body: JSON.stringify({ id, name, agent: agentId }),
     });
     setCategoriesConfig((prev) => ({
       ...prev,
@@ -250,7 +251,7 @@ export function SkillListTab({ lang, onDataChange }: SkillListTabProps) {
     await fetch("/api/categories", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "delete", id }),
+      body: JSON.stringify({ action: "delete", id, agent: agentId }),
     });
     setCategoriesConfig((prev) => {
       const newAssignments = { ...prev.assignments };
@@ -271,7 +272,7 @@ export function SkillListTab({ lang, onDataChange }: SkillListTabProps) {
     await fetch("/api/categories", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ orderedIds }),
+      body: JSON.stringify({ orderedIds, agent: agentId }),
     });
     setCategoriesConfig((prev) => {
       const newCategories = orderedIds.map((id, idx) => {
@@ -676,6 +677,7 @@ export function SkillListTab({ lang, onDataChange }: SkillListTabProps) {
         open={contentDialogOpen}
         onOpenChange={setContentDialogOpen}
         skill={viewingSkill}
+        agentId={agentId}
         lang={lang}
       />
 
@@ -684,6 +686,7 @@ export function SkillListTab({ lang, onDataChange }: SkillListTabProps) {
         open={importDialogOpen}
         onOpenChange={setImportDialogOpen}
         lang={lang}
+        agentId={agentId}
         onImportComplete={() => { fetchData(); onDataChange?.(); }}
       />
       <ConfirmDialog
